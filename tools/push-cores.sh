@@ -10,6 +10,6 @@ awk -F'\t' '!/^#/ && $2~/_libretro.so$/{print $2, $5, $6}' "$here/../cores/manif
 	echo "$sha  $W/$f" | sha256sum -c --quiet - > /dev/null 2>&1 ||
 		PD_WHO=cores "$here/desk.sh" get "build/out/$f" "$W/$f" < /dev/null
 	echo "$sha  $W/$f" | sha256sum -c --quiet - > /dev/null 2>&1 || { echo "skip $f: not the manifest's build"; continue; }
-	"$here/dev.sh" "$d" shell "run-as com.plorp.android sh -c 'cat > files/cores/$f.part && chmod 444 files/cores/$f.part && mv -f files/cores/$f.part files/cores/$f && echo $sha > files/cores/$f.sha256'" < "$W/$f"
+	"$here/dev.sh" "$d" shell "run-as com.plorp.android sh -c 'mkdir -p files/cores && cat > files/cores/$f.part && chmod 444 files/cores/$f.part && mv -f files/cores/$f.part files/cores/$f && echo $sha > files/cores/$f.sha256'" < "$W/$f"
 	echo "$f"
 done
