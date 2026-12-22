@@ -1,0 +1,6 @@
+The libretro core has no Java side: do not log an error for every thread that has no JNI attach.
+--- a/Common/Thread/ThreadUtil.cpp
++++ b/Common/Thread/ThreadUtil.cpp
+@@ -34,1 +34,1 @@
+-#if PPSSPP_PLATFORM(ANDROID)
++#if PPSSPP_PLATFORM(ANDROID) && !defined(__LIBRETRO__)

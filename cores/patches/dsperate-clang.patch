@@ -1,0 +1,15 @@
+Clang refuses to drop const in a reinterpret_cast, and its vst1_u32 is a macro that sees the braces' comma.
+GCC takes both. Same code.
+--- a/src/core/gpu/render3d.cpp
++++ b/src/core/gpu/render3d.cpp
+@@ -1403,1 +1403,1 @@
+-  if (const GatherNFn g = reinterpret_cast<GatherNFn>(sh.gather4)) {
++  if (const GatherNFn g = reinterpret_cast<GatherNFn>(const_cast<void*>(sh.gather4))) {
+--- a/src/core/gpu/kernels_neon.cpp
++++ b/src/core/gpu/kernels_neon.cpp
+@@ -847,1 +847,1 @@
+-    case 2: vst1_u32(dst + x, uint32x2_t{c, cs}); break;
++    case 2: vst1_u32(dst + x, (uint32x2_t{c, cs})); break;
+@@ -978,1 +978,1 @@
+-    case 2: vst1_u32(dst + x, uint32x2_t{cd, c}); break;
++    case 2: vst1_u32(dst + x, (uint32x2_t{cd, c})); break;

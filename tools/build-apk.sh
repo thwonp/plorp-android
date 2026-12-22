@@ -1,0 +1,59 @@
+#!/bin/bash
+# build-apk.sh [debug|release] [--committed] : builds the APK on the build host from this
+# working tree and fetches it to build/plorp-<kind>.apk. PD_WHO picks the
+# tree there (default app). PD_STANDIN=main,diatom,muse builds native/standin's
+# version of a library whose own source does not compile at the moment.
+# --committed: the last commits of the three repositories, from a new tree there,
+# to build/plorp-<kind>-<three revisions>.apk: the build to hand around and test.
+# The revisions are in the APK (logcat, launcher.log, diatom.log: "build:"); a
+# "+" after one means files changed since that commit. The third-party libraries must exist: tools/build-deps.sh.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export PD_WHO=${PD_WHO:-app}
+. tools/lab.env
+standin=${PD_STANDIN:-}; standin=${standin//,/;}
+kind=${1:-debug}; task=assemble${kind^}
+[ "${2:-}" = --committed ] && clean=1 || clean=
+name=plorp-$kind
+revs=
+for r in . external/plorpOS external/diatom; do
+	h=$(git -C $r rev-parse --short=8 HEAD); [ $r = . ] && { n=plorp; top=$h; } || n=${r##*/}
+	[ -n "$clean" ] || [ -z "$(git -C $r status --porcelain -uno --ignore-submodules=all)" ] || h=$h+
+	revs="$revs $n $h"
+done
+revs=${revs# }
+if [ -n "$clean" ]; then
+	export PD_WHO=commit-$top-$(date +%H%M%S); name=$name-$(for r in . external/plorpOS external/diatom; do git -C $r rev-parse --short=5 HEAD; done | paste -sd-)
+	t=$PWD/build/$PD_WHO; mkdir -p "$t/tools"; cp tools/desk.sh tools/lab.env "$t/tools/"
+	git archive HEAD | tar -C "$t" -xm
+	for r in plorpOS diatom; do mkdir -p "$t/external/$r"; git -C external/$r archive HEAD | tar -C "$t/external/$r" -xm; done
+	"$t/tools/desk.sh" sync 2>&1 | { grep -v "in the future" || true; }
+	echo "build tree: $PD_WHO, local copy $t"
+else
+	tools/desk.sh sync 2>&1 | { grep -v "in the future" || true; }
+fi
+echo "build: $revs"
+# ScreenScraper's developer pair: into the build tree there, never into this one or a log.
+env=${PD_SS_ENV:-}
+pair() { [ -f "$env" ] && sed -n "s/^$1=//p" "$env" | head -1 | sed 's/[\\"]/\\&/g'; true; }
+creds=$(printf '#define SS_DEVID "%s"\n#define SS_DEVPASS "%s"\n' "$(pair SS_DEVID)" "$(pair SS_DEVPASS)" | base64 -w0)
+tools/desk.sh sh "umask 077; mkdir -p build/private
+echo $creds | base64 -d > build/private/ss_creds.h.new
+cmp -s build/private/ss_creds.h.new build/private/ss_creds.h || mv build/private/ss_creds.h.new build/private/ss_creds.h"
+tools/desk.sh sh "set -e
+G=~/plorp/tools/gradle-8.9
+if [ ! -x \$G/bin/gradle ]; then
+	z=~/plorp/deps/dl/gradle-8.9-bin.zip
+	curl -sSfL -o \$z https://services.gradle.org/distributions/gradle-8.9-bin.zip
+	echo \"d725d707bfabd4dfdc958c624003b3c80accc03f7037b5122c4b1d0ef15cecab  \$z\" | sha256sum -c --quiet -
+	unzip -q -d ~/plorp/tools \$z
+fi
+K="$PD_KEYSTORE"
+[ -r \"\$K\" ] && [ -r \"\${K%.p12}.password\" ] || { echo \"error: no signing key at \$K\"; exit 1; }
+export CMAKE_BUILD_PARALLEL_LEVEL=\$(nproc)
+\$G/bin/gradle --console=plain -q --max-workers=\$(nproc) -p app $task -Pdeps=\$HOME/plorp/deps/arm64 -Pkeystore=\"\$K\" -PkeyAlias='$PD_KEY_ALIAS' -Pstandin='${standin}' '-Prevs=$revs'
+echo BUILD-OK" | tee /tmp/plorp-build-$PD_WHO.log | { grep -E 'error|warning: unused|FAILED|undefined|^e:|wrong|^>|BUILD' || true; } | tail -40
+grep -q BUILD-OK /tmp/plorp-build-$PD_WHO.log
+mkdir -p build
+tools/desk.sh get "app/build/outputs/apk/$kind/plorp-$kind.apk" "build/$name.apk"
+ls -l "build/$name.apk"

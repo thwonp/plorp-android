@@ -1,0 +1,263 @@
+package com.plorp.android;
+
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
+import android.hardware.input.InputManager;
+import android.media.AudioManager;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Process;
+import android.os.SystemClock;
+import android.system.Os;
+import android.util.Log;
+import android.view.InputDevice;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
+import android.view.SurfaceHolder;
+import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+
+import org.libsdl.app.SDLActivity;
+import org.libsdl.app.SDLControllerManager;
+import org.libsdl.app.SDLSurface;
+
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+
+/** The launcher (libmain.so, on SDL's thread), and everything the game needs
+ *  from an activity: its surface (GameLink), the pad, the Home button. */
+public class MainActivity extends SDLActivity {
+    private static final String TAG = "plorp";
+    private static MainActivity live;
+
+    GameLink link;
+    private boolean stopped;
+
+    @Override protected String[] getLibraries() {
+        return new String[] {"SDL2", "SDL2_image", "SDL2_ttf", "main"};
+    }
+
+    @Override protected void onCreate(Bundle b) {
+        if (live != null) {
+            // A second instance: we became, or stopped being, the home app, and
+            // Android keeps home in a task of its own. SDL lives once in a
+            // process: drop the old one, and let Android start this one anew.
+            live.finishAndRemoveTask();
+            Process.killProcess(Process.myPid());
+        }
+        live = this;
+        env();
+        link = new GameLink(this);
+        super.onCreate(b);
+        if (mBrokenLibraries) return;
+        Bridge.nativeLogTo(Paths.USERDATA + "/logs/launcher.log", Paths.BUILD);
+        Log.i(TAG, Paths.BUILD);
+        Bridge.nativeInputOpen(Paths.FILES + "/run/input.shm");
+        Bridge.init(this);
+        // A pad that goes away with its stick held sends no centred position.
+        getSystemService(InputManager.class).registerInputDeviceListener(new InputManager.InputDeviceListener() {
+            @Override public void onInputDeviceAdded(int id) {}
+            @Override public void onInputDeviceChanged(int id) {}
+            @Override public void onInputDeviceRemoved(int id) { Bridge.nativeRelease(); }
+        }, null);
+        setVolumeControlStream(AudioManager.STREAM_MUSIC);
+        if (Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            // Stick events at once, not gathered up until the next frame.
+            getWindow().getDecorView().requestUnbufferedDispatch(InputDevice.SOURCE_CLASS_JOYSTICK);
+        }
+        immersive();
+    }
+
+    private void env() {
+        String f = Paths.FILES, res = Paths.RES, card = Paths.CARD, user = Paths.USERDATA;
+        for (String d : new String[] {f + "/run", f + "/cores", f + "/apps", user + "/logs", f + "/userdata/shared"}) new File(d).mkdirs();
+        String[] e = {
+            "PD_FILES", f, "PD_CURL", getApplicationInfo().nativeLibraryDir + "/libcurlbin.so", "PD_CACERT", res + "/cacert.pem",
+            "TORTOS_ROOT", res, "TORTOS_CORES", f + "/cores", "TORTOS_CARD", card, "TORTOS_ROMS", card + "/Roms",
+            "TORTOS_USERDATA", user, "TORTOS_SHARED", f + "/userdata/shared", "TORTOS_WEB", res + "/res/web",
+            "TORTOS_FONT", res + "/menu.ttf", "HOME", user, "TMPDIR", f + "/run"};
+        try {
+            for (int i = 0; i < e.length; i += 2) Os.setenv(e[i], e[i + 1], true);
+            // Lets the launcher take its core downloads from a test server.
+            if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) Os.setenv("PD_DEBUGGABLE", "1", true);
+        }
+        catch (android.system.ErrnoException x) { throw new IllegalStateException(x); }
+    }
+
+    // ---- before the launcher starts ----
+
+    /** On SDL's thread, just before main(). Files access is the launcher's to ask for. */
+    @Override protected String[] getArguments() {
+        try { unpack(); } catch (IOException e) { Log.e(TAG, "unpack", e); }
+        return new String[0];
+    }
+
+    /** assets/res to PD_FILES/res after each install. Overwrites, never deletes:
+     *  the player's own equalizer files live there too. */
+    private void unpack() throws IOException {
+        File stamp = new File(Paths.RES, ".stamp");
+        String want;
+        try { want = Long.toString(getPackageManager().getPackageInfo(getPackageName(), 0).lastUpdateTime); }
+        catch (PackageManager.NameNotFoundException e) { throw new IOException(e); }
+        if (stamp.exists() && new String(Files.readAllBytes(stamp.toPath()), StandardCharsets.UTF_8).equals(want)) return;
+        long t = SystemClock.elapsedRealtime();
+        int n = 0;
+        byte[] buf = new byte[1 << 16];
+        try (BufferedReader r = new BufferedReader(new InputStreamReader(getAssets().open("res.index"), StandardCharsets.UTF_8))) {
+            for (String p; (p = r.readLine()) != null; n++) {
+                File out = new File(Paths.RES, p), part = new File(out.getPath() + ".part");
+                out.getParentFile().mkdirs();
+                try (InputStream i = getAssets().open("res/" + p); OutputStream o = new FileOutputStream(part)) {
+                    for (int k; (k = i.read(buf)) > 0; ) o.write(buf, 0, k);
+                }
+                if (!part.renameTo(out)) throw new IOException("rename " + out);
+            }
+        }
+        AppsList.write(stamp, want.getBytes(StandardCharsets.UTF_8));
+        Log.i(TAG, "unpacked " + n + " files in " + (SystemClock.elapsedRealtime() - t) + " ms");
+    }
+
+    // ---- lifecycle ----
+
+    @Override protected void onStart() {
+        super.onStart();
+        if (link != null) link.background(false);
+    }
+
+    @Override protected void onStop() {
+        // Android may kill us any time from here on: diatom pauses and saves.
+        if (link != null) link.background(true);
+        stopped = true;
+        super.onStop();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        stopped = false;
+        if (mBrokenLibraries) return;
+        if (!Bridge.isHome()) Bridge.homeAlias(false);
+    }
+
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        if (!i.hasCategory(Intent.CATEGORY_HOME)) return;
+        if (stopped) Bridge.homePressed(2);
+        else if (Bridge.nativeGameFocus()) menuTap();
+        else Bridge.homePressed(1);
+    }
+
+    // ---- the window ----
+
+    @Override protected SDLSurface createSDLSurface(Context c) {
+        SDLSurface s = super.createSDLSurface(c);
+        s.getHolder().addCallback(new SurfaceHolder.Callback() {
+            @Override public void surfaceCreated(SurfaceHolder h) {}
+            @Override public void surfaceChanged(SurfaceHolder h, int f, int w, int hgt) { link.attach(s, w, hgt); }
+            @Override public void surfaceDestroyed(SurfaceHolder h) {}
+        });
+        return s;
+    }
+
+    /** The manifest decides: landscape, by the sensor. */
+    @Override public void setOrientationBis(int w, int h, boolean resizable, String hint) {}
+
+    @SuppressWarnings("deprecation")
+    private void immersive() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController c = getWindow().getInsetsController();
+            if (c == null) return;
+            c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            c.hide(WindowInsets.Type.systemBars());
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                    | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+        }
+    }
+
+    @Override public void onWindowFocusChanged(boolean on) {
+        super.onWindowFocusChanged(on);
+        if (mBrokenLibraries) return;
+        if (on) immersive();
+        else Bridge.nativeRelease();
+    }
+
+    // ---- input: SDL for the launcher, the shared page for the game ----
+
+    @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        int k = e.getKeyCode();
+        boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
+        if (mBrokenLibraries) return super.dispatchKeyEvent(e);
+        if (mediaKey(k)) { getSystemService(AudioManager.class).dispatchMediaKeyEvent(e); return true; }
+        if (down) link.keyTime = e.getEventTime();
+        if (k == KeyEvent.KEYCODE_BACK || k == KeyEvent.KEYCODE_BUTTON_MODE) { if (e.getRepeatCount() == 0) back(down); return true; }
+        if (e.getRepeatCount() == 0) Bridge.nativeKey(k, down);
+        boolean pad = KeyEvent.isGamepadButton(k) || (k >= KeyEvent.KEYCODE_DPAD_UP && k <= KeyEvent.KEYCODE_DPAD_RIGHT);
+        if (pad && !SDLControllerManager.isDeviceSDLJoystick(e.getDeviceId())) {
+            // From something that is no pad to SDL (adb's `input`): give it to the pad.
+            int id = firstPad();
+            if (id > 0 && (down ? SDLControllerManager.onNativePadDown(id, k) : SDLControllerManager.onNativePadUp(id, k)) == 0) return true;
+        }
+        return super.dispatchKeyEvent(e) || pad;
+    }
+
+    /** For the media session (Muse, or whatever plays): SDL would swallow them. */
+    private static boolean mediaKey(int k) {
+        switch (k) {
+            case KeyEvent.KEYCODE_HEADSETHOOK: case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE: case KeyEvent.KEYCODE_MEDIA_STOP:
+            case KeyEvent.KEYCODE_MEDIA_NEXT: case KeyEvent.KEYCODE_MEDIA_PREVIOUS: case KeyEvent.KEYCODE_MEDIA_PLAY:
+            case KeyEvent.KEYCODE_MEDIA_PAUSE: return true;
+            default: return false;
+        }
+    }
+
+    private static int firstPad() {
+        for (int id : InputDevice.getDeviceIds()) if (id > 0 && SDLControllerManager.isDeviceSDLJoystick(id)) return id;
+        return 0;
+    }
+
+    /** Back and Guide are MENU to a game and AC_BACK to SDL (which would hold a Guide release back for 250 ms). */
+    private void back(boolean down) {
+        Bridge.nativeKey(KeyEvent.KEYCODE_BACK, down);
+        if (down) onNativeKeyDown(KeyEvent.KEYCODE_BACK); else onNativeKeyUp(KeyEvent.KEYCODE_BACK);
+    }
+
+    private void menuTap() { back(true); back(false); }
+
+    @Override public void onBackPressed() { menuTap(); }
+
+    private static float axis(MotionEvent e, int a, int b) {
+        float x = e.getAxisValue(a);
+        return x != 0 || b < 0 ? x : e.getAxisValue(b);
+    }
+
+    @Override public boolean dispatchGenericMotionEvent(MotionEvent e) {
+        if (!mBrokenLibraries && e.isFromSource(InputDevice.SOURCE_JOYSTICK) && e.getAction() == MotionEvent.ACTION_MOVE)
+            Bridge.nativeAxes(e.getAxisValue(MotionEvent.AXIS_X), e.getAxisValue(MotionEvent.AXIS_Y),
+                    e.getAxisValue(MotionEvent.AXIS_Z), e.getAxisValue(MotionEvent.AXIS_RZ),
+                    e.getAxisValue(MotionEvent.AXIS_HAT_X), e.getAxisValue(MotionEvent.AXIS_HAT_Y),
+                    axis(e, MotionEvent.AXIS_LTRIGGER, MotionEvent.AXIS_BRAKE), axis(e, MotionEvent.AXIS_RTRIGGER, MotionEvent.AXIS_GAS));
+        return super.dispatchGenericMotionEvent(e);
+    }
+
+    @Override public boolean dispatchTouchEvent(MotionEvent e) {
+        if (mBrokenLibraries || mLayout.getWidth() == 0) return super.dispatchTouchEvent(e);
+        int a = e.getActionMasked();
+        boolean down = a != MotionEvent.ACTION_UP && a != MotionEvent.ACTION_CANCEL;
+        Bridge.nativePointer(down, e.getX() / mLayout.getWidth(), e.getY() / mLayout.getHeight());
+        // The end of a touch always reaches SDL: the game may have taken over in its middle.
+        if (down && Bridge.nativeGameFocus()) return true;
+        return super.dispatchTouchEvent(e);
+    }
+}

@@ -1,0 +1,6 @@
+[submodule "external/plorpOS"]
+	path = external/plorpOS
+	url = https://github.com/thwonp/plorpOS.git
+[submodule "external/diatom"]
+	path = external/diatom
+	url = https://github.com/thwonp/diatom.git

@@ -1,0 +1,266 @@
+/* SPDX-License-Identifier: MIT */
+/* pd_bridge.h over JNI, and the writer of the input page. In libmain.so.
+ * com.plorp.android.Bridge is the other side. */
+#include <EGL/egl.h>
+#include <GLES2/gl2.h>
+#include <android/keycodes.h>
+#include <android/log.h>
+#include <fcntl.h>
+#include <jni.h>
+#include <pthread.h>
+#include <stdio.h>
+#include <unistd.h>
+
+#include "diatom_port.h"
+#include "pd_bridge.h"
+#include "pd_shm.h"
+
+#define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "plorp", __VA_ARGS__)
+
+static JavaVM *vm;
+static jclass cls;
+static pthread_key_t detach_key;
+
+static void detach(void *unused) { (void)unused; (*vm)->DetachCurrentThread(vm); }
+
+static JNIEnv *env_get(void)
+{
+	JNIEnv *e = NULL;
+
+	if (!vm) return NULL;
+	if ((*vm)->GetEnv(vm, (void **)&e, JNI_VERSION_1_6) == JNI_OK) return e;
+	if ((*vm)->AttachCurrentThread(vm, &e, NULL) != JNI_OK) return NULL;
+	pthread_setspecific(detach_key, e);
+	return e;
+}
+
+JNIEXPORT jint JNI_OnLoad(JavaVM *v, void *unused)
+{
+	JNIEnv *e;
+	jclass c;
+
+	(void)unused;
+	vm = v;
+	pthread_key_create(&detach_key, detach);
+	e = env_get();
+	c = e ? (*e)->FindClass(e, "com/plorp/android/Bridge") : NULL;
+	if (!c) return JNI_ERR;
+	cls = (*e)->NewGlobalRef(e, c);
+	return JNI_VERSION_1_6;
+}
+
+/* Calls a static Bridge method. Method ids are looked up once per call site. */
+static bool fail(JNIEnv *e, const char *name)
+{
+	if (!(*e)->ExceptionCheck(e)) return false;
+	(*e)->ExceptionDescribe(e);
+	(*e)->ExceptionClear(e);
+	LOGE("Bridge.%s threw", name);
+	return true;
+}
+#define CALL(ret, none, Type, name, sig, ...) do {                             \
+	static jmethodID m;                                                    \
+	JNIEnv *e = env_get();                                                 \
+	ret r;                                                                 \
+	if (!e) return none;                                                   \
+	if (!m && !(m = (*e)->GetStaticMethodID(e, cls, name, sig))) {         \
+		fail(e, name); return none; }                                  \
+	r = (ret)(*e)->CallStatic##Type##Method(e, cls, m, ##__VA_ARGS__);     \
+	return fail(e, name) ? none : r;                                       \
+} while (0)
+#define CALLV(name, sig, ...) do {                                             \
+	static jmethodID m;                                                    \
+	JNIEnv *e = env_get();                                                 \
+	if (!e) return;                                                        \
+	if (!m && !(m = (*e)->GetStaticMethodID(e, cls, name, sig))) {         \
+		fail(e, name); return; }                                       \
+	(*e)->CallStaticVoidMethod(e, cls, m, ##__VA_ARGS__);                  \
+	fail(e, name);                                                         \
+} while (0)
+
+static bool call_str(const char *name, const char *arg)
+{
+	JNIEnv *e = env_get();
+	jmethodID m;
+	jstring s;
+	bool r;
+
+	if (!e || !arg) return false;
+	if (!(m = (*e)->GetStaticMethodID(e, cls, name, "(Ljava/lang/String;)Z"))) { fail(e, name); return false; }
+	s = (*e)->NewStringUTF(e, arg);
+	r = (*e)->CallStaticBooleanMethod(e, cls, m, s);
+	(*e)->DeleteLocalRef(e, s);
+	return !fail(e, name) && r;
+}
+
+/* ---- input page ---------------------------------------------------------- */
+
+static struct pd_input *in;
+static uint32_t keys, hat, trig;       /* DIATOM_BTN_* bits by where they came from */
+static bool chord;                     /* Start held, then Select: MENU */
+
+static void buttons_write(void)
+{
+	uint32_t b = keys | hat | trig;
+
+	if (!in) return;
+	if (chord) b |= DIATOM_BIT(DIATOM_BTN_MENU);
+	if (atomic_load(&in->buttons) != b) pd_input_buttons(in, b);
+}
+
+static int key_bit(int k)
+{
+	switch (k) {
+	case AKEYCODE_DPAD_UP:       return DIATOM_BTN_UP;
+	case AKEYCODE_DPAD_DOWN:     return DIATOM_BTN_DOWN;
+	case AKEYCODE_DPAD_LEFT:     return DIATOM_BTN_LEFT;
+	case AKEYCODE_DPAD_RIGHT:    return DIATOM_BTN_RIGHT;
+	case AKEYCODE_BUTTON_A:      return DIATOM_BTN_A;
+	case AKEYCODE_BUTTON_B:      return DIATOM_BTN_B;
+	case AKEYCODE_BUTTON_X:      return DIATOM_BTN_X;
+	case AKEYCODE_BUTTON_Y:      return DIATOM_BTN_Y;
+	case AKEYCODE_BUTTON_L1:     return DIATOM_BTN_L1;
+	case AKEYCODE_BUTTON_R1:     return DIATOM_BTN_R1;
+	case AKEYCODE_BUTTON_L2:     return DIATOM_BTN_L2;
+	case AKEYCODE_BUTTON_R2:     return DIATOM_BTN_R2;
+	case AKEYCODE_BUTTON_THUMBL: return DIATOM_BTN_L3;
+	case AKEYCODE_BUTTON_THUMBR: return DIATOM_BTN_R3;
+	case AKEYCODE_BUTTON_SELECT: return DIATOM_BTN_SELECT;
+	case AKEYCODE_BUTTON_START:  return DIATOM_BTN_START;
+	case AKEYCODE_BUTTON_MODE:
+	case AKEYCODE_BACK:          return DIATOM_BTN_MENU;
+	}
+	return -1;
+}
+
+JNIEXPORT void JNICALL Java_com_plorp_android_Bridge_nativeInputOpen(JNIEnv *e, jclass c, jstring path)
+{
+	const char *p = (*e)->GetStringUTFChars(e, path, NULL);
+
+	(void)c;
+	if (!in && p && !(in = pd_input_open(p, true))) LOGE("no input page at %s", p);
+	if (p) (*e)->ReleaseStringUTFChars(e, path, p);
+}
+
+JNIEXPORT jboolean JNICALL Java_com_plorp_android_Bridge_nativeKey(JNIEnv *e, jclass c, jint code, jboolean down)
+{
+	int b = key_bit(code);
+
+	(void)e; (void)c;
+	if (b < 0) return JNI_FALSE;
+	if (down) keys |= DIATOM_BIT(b); else keys &= ~DIATOM_BIT(b);
+	if (b == DIATOM_BTN_SELECT)
+		chord = down && (keys & DIATOM_BIT(DIATOM_BTN_START));
+	buttons_write();
+	return JNI_TRUE;
+}
+
+static int16_t ax(float v)
+{
+	return v <= -1.f ? -32768 : v >= 1.f ? 32767 : (int16_t)(v * 32767.f);
+}
+
+JNIEXPORT void JNICALL Java_com_plorp_android_Bridge_nativeAxes(JNIEnv *e, jclass c,
+	jfloat lx, jfloat ly, jfloat rx, jfloat ry, jfloat hx, jfloat hy, jfloat lt, jfloat rt)
+{
+	(void)e; (void)c;
+	hat = (hx < -.5f ? DIATOM_BIT(DIATOM_BTN_LEFT) : 0) | (hx > .5f ? DIATOM_BIT(DIATOM_BTN_RIGHT) : 0) |
+	      (hy < -.5f ? DIATOM_BIT(DIATOM_BTN_UP) : 0)   | (hy > .5f ? DIATOM_BIT(DIATOM_BTN_DOWN) : 0);
+	trig = (lt > .4f ? DIATOM_BIT(DIATOM_BTN_L2) : 0) | (rt > .4f ? DIATOM_BIT(DIATOM_BTN_R2) : 0);
+	if (!in) return;
+	atomic_store(&in->lx, ax(lx)); atomic_store(&in->ly, ax(ly));
+	atomic_store(&in->rx, ax(rx)); atomic_store(&in->ry, ax(ry));
+	pd_input_commit(in);
+	buttons_write();
+}
+
+JNIEXPORT void JNICALL Java_com_plorp_android_Bridge_nativePointer(JNIEnv *e, jclass c, jboolean down, jfloat x, jfloat y)
+{
+	int xi = x <= 0 ? 0 : x >= 1 ? 0x7fff : (int)(x * 0x7fff), yi = y <= 0 ? 0 : y >= 1 ? 0x7fff : (int)(y * 0x7fff);
+
+	(void)e; (void)c;
+	if (!in) return;
+	atomic_store(&in->pointer, PD_POINTER(down, xi, yi));
+	pd_input_commit(in);
+}
+
+/* The window lost focus: Android sends no key-ups then. */
+JNIEXPORT void JNICALL Java_com_plorp_android_Bridge_nativeRelease(JNIEnv *e, jclass c)
+{
+	(void)e; (void)c;
+	keys = hat = trig = 0;
+	chord = false;
+	if (!in) return;
+	atomic_store(&in->lx, 0); atomic_store(&in->ly, 0);
+	atomic_store(&in->rx, 0); atomic_store(&in->ry, 0);
+	atomic_store(&in->pointer, 0);
+	pd_input_commit(in);
+	buttons_write();
+}
+
+JNIEXPORT jboolean JNICALL Java_com_plorp_android_Bridge_nativeGameFocus(JNIEnv *e, jclass c)
+{
+	(void)e; (void)c;
+	return in && atomic_load(&in->focus) ? JNI_TRUE : JNI_FALSE;
+}
+
+/* stdout and stderr of the main process to a file, truncated, `line` first. */
+JNIEXPORT void JNICALL Java_com_plorp_android_Bridge_nativeLogTo(JNIEnv *e, jclass c, jstring path, jstring line)
+{
+	const char *l;
+	const char *p = (*e)->GetStringUTFChars(e, path, NULL);
+	int fd = p ? open(p, O_WRONLY | O_CREAT | O_TRUNC | O_APPEND | O_CLOEXEC, 0600) : -1;
+
+	(void)c;
+	if (fd >= 0) { dup2(fd, 1); dup2(fd, 2); close(fd); }
+	if (p) (*e)->ReleaseStringUTFChars(e, path, p);
+	if (!(l = (*e)->GetStringUTFChars(e, line, NULL))) return;
+	fprintf(stderr, "%s\n", l);
+	(*e)->ReleaseStringUTFChars(e, line, l);
+}
+
+/* ---- pd_bridge.h --------------------------------------------------------- */
+
+static void game_show(bool on) { CALLV("gameShow", "(Z)V", (jboolean)on); }
+
+static void focus_set(uint32_t on)
+{
+	if (!in) return;
+	atomic_store(&in->focus, on);
+	pd_input_commit(in);
+}
+
+void pd_game_show(bool on)
+{
+	if (on) { game_show(true); focus_set(1); return; }
+	focus_set(0);
+	/* The menu's frame and the switch must reach the screen together: a frame
+	 * whose GPU work is not done is latched after the switch, and the frame
+	 * before it (the shelf) flashes. */
+	if (eglGetCurrentContext() != EGL_NO_CONTEXT) glFinish();
+	game_show(false);
+}
+
+bool pd_game_service_start(void) { CALL(jboolean, false, Boolean, "gameServiceStart", "()Z"); }
+bool pd_game_service_up(void)    { CALL(jboolean, false, Boolean, "gameServiceUp", "()Z"); }
+bool pd_muse_service_start(void) { CALL(jboolean, false, Boolean, "museServiceStart", "()Z"); }
+void pd_apps_refresh(void)       { CALLV("appsRefresh", "()V"); }
+unsigned pd_apps_generation(void){ CALL(jint, 0, Int, "appsGeneration", "()I"); }
+bool pd_app_launch(const char *c){ return call_str("appLaunch", c); }
+bool pd_app_info(const char *c)  { return call_str("appInfo", c); }
+int  pd_home_event(void)         { CALL(jint, 0, Int, "homeEvent", "()I"); }
+bool pd_open_settings(pd_settings_page p) { CALL(jboolean, false, Boolean, "openSettings", "(I)Z", (jint)p); }
+bool pd_is_home(void)            { CALL(jboolean, false, Boolean, "isHome", "()Z"); }
+bool pd_has_files_access(void)   { CALL(jboolean, false, Boolean, "hasFilesAccess", "()Z"); }
+int  pd_battery_percent(void)    { CALL(jint, -1, Int, "batteryPercent", "()I"); }
+bool pd_battery_charging(void)   { CALL(jboolean, false, Boolean, "batteryCharging", "()Z"); }
+bool pd_wifi_connected(void)     { CALL(jboolean, false, Boolean, "wifiConnected", "()Z"); }
+
+static int volume(int which)     { CALL(jint, 0, Int, "volume", "(I)I", (jint)which); }
+int  pd_volume_get(int *max)     { if (max) *max = volume(1); return volume(0); }
+void pd_volume_set(int level)    { CALLV("volumeSet", "(I)V", (jint)level); }
+int  pd_brightness_get(void)     { CALL(jint, -1, Int, "brightness", "()I"); }
+void pd_brightness_set(int p)    { CALLV("brightnessSet", "(I)V", (jint)p); }
+void pd_keep_screen_on(bool on)  { CALLV("keepScreenOn", "(Z)V", (jboolean)on); }
+void pd_rumble(unsigned s, unsigned ms) { CALLV("rumble", "(II)V", (jint)s, (jint)ms); }
+float pd_refresh_hz(void)        { CALL(jfloat, 60.f, Float, "refreshHz", "()F"); }

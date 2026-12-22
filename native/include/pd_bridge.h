@@ -1,0 +1,45 @@
+/* SPDX-License-Identifier: MIT */
+/* What the launcher asks of Android. Implemented in native/bridge/pd_bridge.c
+ * over JNI, by com.plorp.android.Bridge. Safe from any thread. */
+#ifndef PD_BRIDGE_H
+#define PD_BRIDGE_H
+#include <stdbool.h>
+
+/* The game surface over the menus (true) or under them (false), and the pad
+ * with it (pd_input.focus). Call false on the render thread, right after
+ * presenting the frame that must be seen: it waits for the GPU first. */
+void pd_game_show(bool on);
+bool pd_game_service_start(void);      /* bind :game; diatom.sock follows */
+bool pd_game_service_up(void);         /* false: Android has not started :game's process (yet) */
+bool pd_muse_service_start(void);      /* start :muse; muse.sock follows */
+
+/* Installed apps. The list is PD_FILES/apps/apps.tsv: component, label, icon
+ * PNG path, system app 0/1. pd_apps_generation changes when it does. */
+void     pd_apps_refresh(void);
+unsigned pd_apps_generation(void);
+bool     pd_app_launch(const char *component);
+bool     pd_app_info(const char *component);   /* Android's App info page */
+
+/* The last Home press that reached us as the default home app, then cleared:
+ * 0 none, 1 pressed while we were in front and no game had the pad, 2 pressed
+ * in another app, which brought us to the front. Home during a game arrives as
+ * a MENU tap instead. */
+int  pd_home_event(void);
+
+typedef enum { PD_SET_MAIN, PD_SET_WIFI, PD_SET_BLUETOOTH, PD_SET_DISPLAY,
+               PD_SET_SOUND, PD_SET_HOME, PD_SET_FILES_ACCESS } pd_settings_page;
+bool pd_open_settings(pd_settings_page page);
+bool pd_is_home(void);                 /* the default home app is us */
+bool pd_has_files_access(void);
+
+int  pd_battery_percent(void);         /* -1 unknown */
+bool pd_battery_charging(void);
+bool pd_wifi_connected(void);
+int  pd_volume_get(int *max);          /* media stream */
+void pd_volume_set(int level);
+int  pd_brightness_get(void);          /* 0-100, this window's */
+void pd_brightness_set(int percent);
+void pd_keep_screen_on(bool on);
+void pd_rumble(unsigned strength, unsigned ms);  /* 0-65535 */
+float pd_refresh_hz(void);
+#endif

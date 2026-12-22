@@ -1,0 +1,28 @@
+# Building
+
+Copy `tools/lab.env.example` to `tools/lab.env` first. With no `PD_HOST` in it this
+machine builds; with one, a Windows machine's WSL does, over ssh (`tools/desk.sh`).
+Either way the tools are in `~/plorp/tools`: `sdk` (platform 34, build-tools 34.0.0,
+CMake 3.22.1, NDK 28.2.13676358) and `jdk/jdk-17.0.21.1+2`. `PD_WHO` names your
+source tree under `~/plorp/work` and your device lease.
+
+    PD_WHO=me tools/desk.sh sync
+    PD_WHO=me tools/desk.sh sh 'bash tools/build-deps.sh'   # once: SDL2, curl, FFmpeg, SQLite
+    PD_WHO=me tools/build-apk.sh                            # build/plorp-debug.apk
+    PD_WHO=me tools/install.sh one35                        # takes the lease, keeps app data
+    PD_WHO=me tools/push-cores.sh one35                     # cores of the `cores` tree, for tests
+
+- `tools/build-deps.sh` pins every version and checksum. FFmpeg is LGPL 3 and a
+  separate shared library, Mbed TLS is inside it and inside curl.
+- `PD_STANDIN=main,diatom,muse` replaces libraries that do not compile at the
+  moment with small ones from `native/standin`.
+- `tools/lab.env` holds the build host, the devices and the signing key's place:
+  copy `tools/lab.env.example`. The key is a PKCS12 file with its password in a
+  `.password` file beside it. Lose it and installed copies cannot be updated.
+- ScreenScraper's developer pair comes from plorpOS's `.screenscraper.env`; it
+  goes to the host as a header, never into this tree or a log.
+
+Logs on the device (debug build):
+
+    adb shell run-as com.plorp.android cat files/userdata/android/logs/launcher.log   # or diatom.log
+    adb logcat -s plorp        # "menu on top": time from the key to the switch

@@ -1,0 +1,107 @@
+// Built by tools/build-apk.sh, which passes -Pdeps (tools/build-deps.sh's
+// output), -Pprivate (ss_creds.h), -Pkeystore and -PkeyAlias. Without a key a debug
+// build has Android's debug key and a release build is unsigned.
+plugins { id 'com.android.application' version '8.5.2' }
+
+def deps = findProperty('deps') ?: "${System.getProperty('user.home')}/plorp/deps/arm64"
+def priv = findProperty('private') ?: "$projectDir/../build/private"
+def ks = findProperty('keystore') ? file(findProperty('keystore')) : null   // PKCS12; the password is in KEY.password beside it
+def ksPass = ks ? new File(ks.path.replaceFirst(/\.p12$/, '.password')).text.trim() : null
+def P = "$projectDir/../external/plorpOS"
+def gen = layout.buildDirectory.dir('pd').get().asFile
+def appVersion = '0.1.0'
+
+android {
+    namespace 'com.plorp.android'
+    compileSdk 34
+    ndkVersion '28.2.13676358'
+    buildToolsVersion '34.0.0'
+    defaultConfig {
+        applicationId 'com.plorp.android'
+        minSdk 29
+        targetSdk 34
+        versionCode 100
+        versionName appVersion
+        buildConfigField 'String', 'REVS', "\"${findProperty('revs') ?: 'unknown'}\""   // tools/build-apk.sh
+        ndk { abiFilters 'arm64-v8a' }
+        externalNativeBuild { cmake {
+            targets 'main', 'diatom', 'muse'
+            arguments "-DPD_DEPS=$deps", "-DPD_PRIVATE=$priv", "-DPD_VERSION=$appVersion",
+                      "-DPD_STANDIN=${findProperty('standin') ?: ''}",
+                      '-DANDROID_STL=c++_static', '-DCMAKE_BUILD_TYPE=RelWithDebInfo'
+        } }
+    }
+    if (ks) signingConfigs { shared {
+        storeFile ks; storeType 'pkcs12'; storePassword ksPass; keyAlias findProperty('keyAlias'); keyPassword ksPass
+    } }
+    buildTypes {
+        debug { if (ks) signingConfig signingConfigs.shared }
+        release { if (ks) signingConfig signingConfigs.shared; minifyEnabled false }
+    }
+    buildFeatures { aidl true; buildConfig true }
+    externalNativeBuild { cmake { path '../native/CMakeLists.txt'; version '3.22.1' } }
+    packagingOptions { jniLibs { useLegacyPackaging true } }
+    androidResources { noCompress 'ttf', 'png' }
+    lint { checkReleaseBuilds false; abortOnError false }
+    sourceSets { main {
+        java.srcDir "$deps/java"
+        assets.srcDirs = [new File(gen, 'assets')]
+        jniLibs.srcDirs = [new File(gen, 'jni')]
+    } }
+}
+
+// Prebuilt libraries, and curl under a lib*.so name: the native library folder
+// is the only place an app may execute a file from.
+tasks.register('pdJni', Sync) {
+    into new File(gen, 'jni/arm64-v8a')
+    from("$deps/lib") { include '*.so' }
+    from("$deps/bin") { include 'curl'; rename { 'libcurlbin.so' } }
+}
+
+// The shelves: plorpOS's list, and the DS and PSP lines the Rotate's list has.
+tasks.register('pdSystems') {
+    def base = file("$P/config/systems.cfg"), more = file("$P/config/systems-rotate.cfg"), out = new File(gen, 'systems/systems.cfg')
+    inputs.files(base, more); outputs.file(out)
+    doLast {
+        def add = more.readLines().findAll { it ==~ /^sys\|(Nintendo DS|PSP)\|.*/ }
+        if (add.size() != 2) throw new GradleException('systems-rotate.cfg: DS or PSP line missing')
+        // Here arqSNES is the only SNES core, and arqGBA the only one for GB, GBC and GBA.
+        def list = base.text
+        [['SNES', 'snes9x2010', 'arq_snes'], ['Game Boy', 'gambatte', 'armgba'], ['Game Boy Color', 'gambatte', 'armgba']].each { sys, was, now ->
+            def row = ~("(?m)^(sys\\|" + sys + "\\|[^|]*\\|)" + was + "\\|")
+            if (!(list =~ row)) throw new GradleException("systems.cfg: no $sys line with $was")
+            list = list.replaceFirst(row, '$1' + now + '|')
+        }
+        out.text = list.trim() + '\n' + add.join('\n') + '\n'
+    }
+}
+
+// PD_FILES/res, in the layout plorpOS's mk/plorpos-files.sh gives a card.
+tasks.register('pdRes', Sync) {
+    into new File(gen, 'assets/res')
+    from(tasks.named('pdSystems'))
+    from("$deps") { include 'cacert.pem' }
+    from("$P/res/fonts") { include '*.ttf' }
+    from("$P/res") { include 'singles.png', 'RELEASE-NOTES.txt' }
+    from(P) { include 'LICENSE*', 'NOTICE', 'LICENSES/**', 'THIRD-PARTY-LICENSES.md' }
+    from("$P/res/cards") { exclude 'src/**'; into 'cards' }
+    from("$P/res/shaders") { into 'shaders' }
+    from("$P/res/eq") { include '*.txt'; into 'EQ' }
+    from("$P/res") { include 'fbneo-titles.tsv'; into 'res' }
+    from("$P/res/web") { into 'res/web' }
+    from("$P/res/fonts") { include 'menu.ttf'; into 'res/web' }
+    from("$projectDir/../cores") { include 'manifest.tsv', 'LICENSES.md'; rename 'LICENSES.md', 'CORES-LICENSES.md' }
+    from("$projectDir/../cores/licenses") { into 'LICENSES' }
+    from("$deps/licenses") { into 'LICENSES' }
+}
+
+// Listing assets on a device is slow: ship the list.
+tasks.register('pdIndex') {
+    dependsOn 'pdRes'
+    def res = new File(gen, 'assets/res'), out = new File(gen, 'assets/res.index')
+    inputs.dir(res); outputs.file(out)
+    doLast {
+        out.text = fileTree(res).files.collect { res.toPath().relativize(it.toPath()).toString() }.sort().join('\n') + '\n'
+    }
+}
+preBuild.dependsOn 'pdJni', 'pdIndex'

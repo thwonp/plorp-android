@@ -1,0 +1,24 @@
+build/
+.gradle/
+.cxx/
+*.apk
+local.properties
+.screenscraper.env
+*.keystore
+*.p12
+
+# Beads / Dolt files (added by bd init)
+.dolt/
+*.db
+.beads-credential-key
+.beads/proxieddb/
+*.gate.lock*
+
+# This lab: hosts, devices, keys (docs/building.md)
+tools/lab.env
+
+# Kept local
+AGENTS.md
+CLAUDE.md
+.beads/
+.beads.gate.lock

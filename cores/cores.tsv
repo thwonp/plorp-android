@@ -1,0 +1,21 @@
+# The libretro cores plorp builds, pinned. Tab-separated; read by build.sh and manifest.sh.
+# id = the core name in plorpOS's systems.cfg, so <id>_libretro.so is the file Diatom opens.
+#id	version	license	source	commit
+fceumm	236ccdf	GPL-2.0-or-later	https://github.com/libretro/libretro-fceumm	236ccdfc911e84c60fea6b9d0699c2d440a8de14
+picodrive	2.05-1890c29	PicoDrive non-commercial	https://github.com/libretro/picodrive	1890c2932234c9d30f4cd3851d02228baae8f09e
+mednafen_pce_fast	2de1ce1	GPL-2.0-or-later	https://github.com/libretro/beetle-pce-fast-libretro	2de1ce1c3f237b161c126c54ba407990bb86d1e9
+mednafen_ngp	1.29.0.0-a50d5ac	GPL-2.0	https://github.com/libretro/beetle-ngp-libretro	a50d5ac288a81f2104ddf43195a4efdd15c72227
+armgba	2.4	GPL-2.0-or-later	https://github.com/Arqulation/arqGBA	57068b11427f6853af44c013e96106e15f68880c
+pcsx_rearmed	r26-112	GPL-2.0	https://github.com/libretro/pcsx_rearmed	ff81ed17a15241d2f3730cdd7585b38e172532ca
+arq_snes	1.2	GPL-2.0-or-later	https://github.com/Arqulation/arqSNES	2286005f07b32b646b6a21c8f9018ebb21351452
+fake08	814991a	MIT and others	https://github.com/jtothebell/fake-08	814991a2571ad3970e386cef48f3b148aa1c27b9
+fbneo	a4012b1	FBNeo non-commercial	https://github.com/libretro/FBNeo	a4012b161e48b33b94940f07987323574c237448
+dsperate	4.6.0-lr.1	GPL-3.0	https://github.com/thwonp/dsperate-lr	aaa949075c23bd361302c24b1e6da1981579f6d8
+arq_n64	1.7	GPL-2.0-or-later	https://github.com/Arqulation/arqN64	e30f4bc96bd12dd351088b54990e3a45afa1edfd
+flycastrophe	0.4.0	GPL-2.0	https://github.com/Helaas/Flycastrophe	61993940663b48b0367fa481515d39be49ca319d
+yabanjin	0.6.0	GPL-2.0-or-later	https://github.com/PitiBatou/yabanjin	6fde7e932199e813399218fe0170fd1828ae8389
+ppsspp	2.0.1	GPL-2.0-or-later	https://github.com/hrydgard/ppsspp	267700baf996270cbc17dc8df31d6f817f6a25b2
+# not a core: PPSSPP reads it from Bios/PPSSPP. Built with ppsspp.
+ppsspp-assets	2.0.1	GPL-2.0-or-later	https://github.com/hrydgard/ppsspp	267700baf996270cbc17dc8df31d6f817f6a25b2
+pokedaisy_gba	788d258b	GPL-3.0	https://gitlab.com/thwonp/pokedaisy-lr	788d258b13e00c61b931c719b8362122ca3c4332
+pokedaisy_ds	18049311	GPL-3.0	https://gitlab.com/thwonp/pokedaisy-lr	18049311efc043624452b41b8fdb3d7df91d5231
