@@ -12,6 +12,7 @@ one() {
 	git init -q; git remote add origin "$url"; git fetch -q --depth 1 origin "$pin"; git checkout -q FETCH_HEAD
 	[ "$(git rev-parse HEAD)" = "$pin" ] || { echo "$id: not the pinned commit"; return 1; }
 	case $id in # as SUBS in build.sh
+		pokedaisy_gbc) subs="third_party/arqgba third_party/mgba third_party/zlib" ;;
 		pokedaisy_gba) subs="third_party/arqgba third_party/zlib" ;;
 		pokedaisy_ds)  subs="third_party/dsperate-lr third_party/zlib" ;;
 	esac

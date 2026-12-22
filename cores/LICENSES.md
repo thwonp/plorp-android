@@ -25,7 +25,7 @@ Full texts: `GPL-2.0.txt`, `GPL-3.0.txt`, `MPL-2.0.txt` and `picodrive.txt` are 
 | flycastrophe 0.4.0 | Dreamcast | GPL-2.0; `LICENSE-flycastrophe.txt` | https://github.com/Helaas/Flycastrophe | plorpOS: flycastrophe-one-port, flycastrophe-cache-userdata |
 | yabanjin 0.6.0 | Saturn | GPL-2.0-or-later; `LICENSE-yabanjin.txt` | https://github.com/PitiBatou/yabanjin | `-mcpu=cortex-a53` for its A55; default thread-local model |
 | ppsspp 2.0.1, ppsspp-assets | PSP | GPL-2.0-or-later; `LICENSE-ppsspp.txt` | https://github.com/hrydgard/ppsspp | plorpOS: ppsspp-context-destroy, ppsspp-paths, ppsspp-no-empty-dirs; `cores/patches/ppsspp-no-jni.patch` |
-| pokedaisy_gba, pokedaisy_ds | Game Boy Advance, DS (per game) | GPL-3.0, over arqGBA (GPL-2.0-or-later), DSperate (GPL-3.0) | https://gitlab.com/thwonp/pokedaisy-lr | `cores/patches/dsperate-clang.patch` (ds); Android's libz (gba) |
+| pokedaisy_gbc, pokedaisy_gba, pokedaisy_ds | Game Boy, Color, Advance, DS (per game) | GPL-3.0, over arqGBA and its arqGB (GPL-2.0-or-later), parts of mGBA (MPL-2.0), DSperate (GPL-3.0) | https://gitlab.com/thwonp/pokedaisy-lr | `cores/patches/dsperate-clang.patch` (ds); Android's libz (gba) |
 
 Code bundled inside a core (zlib, libchdr, Zstandard, FFmpeg's decoders, mupen64plus-rsp-hle, paraLLEl-RDP parts and
 others) keeps its own license; `THIRD-PARTY-LICENSES.md` lists it per core with the texts.

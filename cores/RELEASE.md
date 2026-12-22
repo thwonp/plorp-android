@@ -4,7 +4,7 @@ The app downloads from the `base` address in `manifest.tsv` (set once, in `manif
 Publish only what is listed here, and only after the repo with the build scripts and patches is public.
 
 ## Files
-- Every file named in `manifest.tsv`, byte for byte (the app checks size and SHA-256): 16 `*_libretro.so` and `ppsspp-assets.zip`.
+- Every file named in `manifest.tsv`, byte for byte (the app checks size and SHA-256): 17 `*_libretro.so` and `ppsspp-assets.zip`.
 - `manifest.tsv`.
 
 To rebuild them: `cores/build.sh ID...` on the build host, then `cores/get.sh ID...`. The same commit gives the same bytes.

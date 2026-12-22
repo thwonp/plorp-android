@@ -94,7 +94,8 @@ r_ppsspp() {
 	mkdir pack; cp -R assets pack/PPSSPP; mv pack/PPSSPP/debugger out/; find pack -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
 	(cd pack; find PPSSPP -type f | LC_ALL=C sort | TZ=UTC zip -q -X -9 -@ ../out/ppsspp-assets.zip); cp out/ppsspp-assets.zip "$B/out/"
 }
-# PokeDaisy: the companion over arqGBA (GBA) and DSperate (DS), as mk/build-pokedaisy-*-core.sh
+# PokeDaisy: the companion over arqGB (GB, GBC; mGBA is in it for FF MUSIC STEADY and the palettes), arqGBA (GBA) and DSperate (DS), as mk/build-pokedaisy-*-core.sh
+r_pokedaisy_gbc() { cm libretro out -DPD_ARQGB=ON; ninja_ out pokedaisy_gbc_libretro; SO=out/pokedaisy_gbc_libretro.so; }
 r_pokedaisy_gba() { # with Android's own libz: the vendored one clashes with the target CMake finds in the NDK
 	sed -i 's/if(CMAKE_CROSSCOMPILING OR NOT ZLIB_FOUND)/if(NOT ZLIB_FOUND)/' libretro/armgba/CMakeLists.txt
 	cm libretro/armgba out -DPD_ARQGBA=ON; ninja_ out pokedaisy_gba_libretro; SO=out/pokedaisy_gba_libretro.so
@@ -103,7 +104,7 @@ r_pokedaisy_ds() {
 	(cd third_party/dsperate-lr/DSperate; ap --unidiff-zero "$H/patches/dsperate-clang.patch")
 	cm linux/libretro-ds out -DBUILD_TESTING=OFF; ninja_ out pokedaisy_ds_libretro; SO=out/pokedaisy_ds_libretro.so
 }
-declare -A SUBS=([pokedaisy_gba]="third_party/arqgba third_party/zlib"
+declare -A SUBS=([pokedaisy_gbc]="third_party/arqgba third_party/mgba third_party/zlib" [pokedaisy_gba]="third_party/arqgba third_party/zlib"
 	[pokedaisy_ds]="third_party/dsperate-lr third_party/zlib") # only what the core needs; the default is every submodule
 
 build() {

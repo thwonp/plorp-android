@@ -17,5 +17,6 @@ yabanjin	0.6.0	GPL-2.0-or-later	https://github.com/PitiBatou/yabanjin	6fde7e9321
 ppsspp	2.0.1	GPL-2.0-or-later	https://github.com/hrydgard/ppsspp	267700baf996270cbc17dc8df31d6f817f6a25b2
 # not a core: PPSSPP reads it from Bios/PPSSPP. Built with ppsspp.
 ppsspp-assets	2.0.1	GPL-2.0-or-later	https://github.com/hrydgard/ppsspp	267700baf996270cbc17dc8df31d6f817f6a25b2
+pokedaisy_gbc	37789313	GPL-3.0	https://gitlab.com/thwonp/pokedaisy-lr	377893137fecc1069d466a439a1487e0f9fcdb84
 pokedaisy_gba	788d258b	GPL-3.0	https://gitlab.com/thwonp/pokedaisy-lr	788d258b13e00c61b931c719b8362122ca3c4332
 pokedaisy_ds	18049311	GPL-3.0	https://gitlab.com/thwonp/pokedaisy-lr	18049311efc043624452b41b8fdb3d7df91d5231
