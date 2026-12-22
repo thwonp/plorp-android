@@ -95,8 +95,9 @@ r_ppsspp() {
 	(cd pack; find PPSSPP -type f | LC_ALL=C sort | TZ=UTC zip -q -X -9 -@ ../out/ppsspp-assets.zip); cp out/ppsspp-assets.zip "$B/out/"
 }
 # PokeDaisy: the companion over arqGB (GB, GBC; mGBA is in it for FF MUSIC STEADY and the palettes), arqGBA (GBA) and DSperate (DS), as mk/build-pokedaisy-*-core.sh
-r_pokedaisy_gbc() { cm libretro out -DPD_ARQGB=ON; ninja_ out pokedaisy_gbc_libretro; SO=out/pokedaisy_gbc_libretro.so; }
-r_pokedaisy_gba() { # with Android's own libz: the vendored one clashes with the target CMake finds in the NDK
+pd_panel() { sed -i 's/{"960x544", NULL}, /&{"960x640", NULL}, /' libretro/pd_libretro.c; grep -q '"960x640"' libretro/pd_libretro.c; } # the One35's screen
+r_pokedaisy_gbc() { pd_panel; cm libretro out -DPD_ARQGB=ON; ninja_ out pokedaisy_gbc_libretro; SO=out/pokedaisy_gbc_libretro.so; }
+r_pokedaisy_gba() { pd_panel; # with Android's own libz: the vendored one clashes with the target CMake finds in the NDK
 	sed -i 's/if(CMAKE_CROSSCOMPILING OR NOT ZLIB_FOUND)/if(NOT ZLIB_FOUND)/' libretro/armgba/CMakeLists.txt
 	cm libretro/armgba out -DPD_ARQGBA=ON; ninja_ out pokedaisy_gba_libretro; SO=out/pokedaisy_gba_libretro.so
 }
@@ -118,7 +119,7 @@ build() {
 	git -C "$PD_SRC" checkout -q "$pin"
 	if [ -f "$PD_SRC/.gitmodules" ]; then git -C "$PD_SRC" submodule -q update --init --recursive --jobs 8 -- ${SUBS[$id]:-}; fi
 	PIN8=${pin:0:8}; export PD_SRC SOURCE_DATE_EPOCH; SOURCE_DATE_EPOCH=$(git -C "$PD_SRC" log -1 --format=%ct)
-	bash -euc "$(declare -f mk cm ninja_ ap "r_$id"); $(declare -p B H CC CXX AR RANLIB P JOBS API CF CML V PIN8); cd \"\$PD_SRC\"; r_$id; echo \"\$SO\" > .so" > "$PD_SRC.log" 2>&1 || { echo "$id: FAILED, $PD_SRC.log"; grep -m6 -iE 'error|undefined' "$PD_SRC.log"; return 1; }
+	bash -euc "$(declare -f mk cm ninja_ ap pd_panel "r_$id"); $(declare -p B H CC CXX AR RANLIB P JOBS API CF CML V PIN8); cd \"\$PD_SRC\"; r_$id; echo \"\$SO\" > .so" > "$PD_SRC.log" 2>&1 || { echo "$id: FAILED, $PD_SRC.log"; grep -m6 -iE 'error|undefined' "$PD_SRC.log"; return 1; }
 	local so; so=$PD_SRC/$(cat "$PD_SRC/.so"); local out=$B/out/${id}_libretro.so
 	"$STRIP" --strip-unneeded -o "$out.new" "$so"; check "$id" "$out.new" || return 1
 	mv "$out.new" "$out"; echo "$id $V ok $(stat -c %s "$out") $(sha256sum "$out" | cut -c1-16)"

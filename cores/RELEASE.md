@@ -19,7 +19,7 @@ The GPL and MPL cores need their exact source offered with them: the repository 
 submodules. A link works only while that repository stays up, so attach a source archive per core: `cores/sources.sh` makes them in `build/sources/`.
 
 ## Our changes
-- `cores/build.sh`: the build itself, with three small edits (dsperate, yabanjin, pokedaisy_gba).
+- `cores/build.sh`: the build itself, with small edits (dsperate, yabanjin, pokedaisy_gbc, pokedaisy_gba).
 - `cores/patches/`: dsperate-clang, ppsspp-no-jni.
 - `external/plorpOS/mk/patches/`: the ones LICENSES.md names per core.
 
