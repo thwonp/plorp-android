@@ -267,31 +267,43 @@ public class MainActivity extends SDLActivity {
     }
 
     /** One finger is the game's (a DS's stylus), more are a gesture till all are up. It reaches the game POINTER_HOLD late, or
-     *  the first finger of a gesture would press what is under it; let go sooner, it is a press of POINTER_TAP then. */
-    private static final int POINTER_HOLD = 45, POINTER_TAP = 50;
+     *  the first finger of a gesture would press what is under it, at the place it came down, and stays POINTER_MIN at least:
+     *  a game that looks once a frame would miss a shorter one. */
+    private static final int POINTER_HOLD = 45, POINTER_MIN = 50;
     private final Handler mPointer = new Handler(Looper.getMainLooper());
     private boolean mHeldBack;
+    private long mPressed;
     private float mX, mY;
+
+    private void press(float x, float y) {
+        mHeldBack = false;
+        mPressed = SystemClock.uptimeMillis();
+        if (Bridge.nativeGameFocus()) Bridge.nativePointer(true, x, y);
+    }
 
     private void pointer(MotionEvent e, int a, boolean down) {
         mX = e.getX() / mLayout.getWidth();
         mY = e.getY() / mLayout.getHeight();
         if (a == MotionEvent.ACTION_DOWN) {
+            float x = mX, y = mY;
             mPointer.removeCallbacksAndMessages(null);
-            Bridge.nativePointer(false, mX, mY);
+            Bridge.nativePointer(false, x, y);
             mHeldBack = true;
-            mPointer.postDelayed(() -> { mHeldBack = false; if (Bridge.nativeGameFocus()) Bridge.nativePointer(true, mX, mY); }, POINTER_HOLD);
+            mPointer.postDelayed(() -> press(x, y), POINTER_HOLD);
+            // A finger that moved meanwhile and rests now sends nothing more.
+            mPointer.postDelayed(() -> { if (Bridge.nativeGameFocus()) Bridge.nativePointer(true, mX, mY); }, POINTER_HOLD + 20);
         } else if (mFingers || a == MotionEvent.ACTION_CANCEL) {
             mPointer.removeCallbacksAndMessages(null);
             mHeldBack = false;
             Bridge.nativePointer(false, mX, mY);
-        } else if (!mHeldBack) {
-            Bridge.nativePointer(down, mX, mY);
-        } else if (!down) {
+        } else if (down) {
+            if (!mHeldBack && SystemClock.uptimeMillis() - mPressed >= 20) Bridge.nativePointer(true, mX, mY);
+        } else {
             mPointer.removeCallbacksAndMessages(null);
-            mHeldBack = false;
-            if (Bridge.nativeGameFocus()) Bridge.nativePointer(true, mX, mY);
-            mPointer.postDelayed(() -> Bridge.nativePointer(false, mX, mY), POINTER_TAP);
+            if (mHeldBack) press(mX, mY);
+            long left = mPressed + POINTER_MIN - SystemClock.uptimeMillis();
+            if (left <= 0) Bridge.nativePointer(false, mX, mY);
+            else mPointer.postDelayed(() -> Bridge.nativePointer(false, mX, mY), left);
         }
     }
 
