@@ -8,6 +8,8 @@ import android.hardware.input.InputManager;
 import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Looper;
+import android.os.Handler;
 import android.os.Process;
 import android.os.SystemClock;
 import android.system.Os;
@@ -264,6 +266,35 @@ public class MainActivity extends SDLActivity {
             for (int p = 0; p < e.getPointerCount(); p++) Bridge.nativeFinger(1, e.getPointerId(p), e.getX(p), e.getY(p), side);
     }
 
+    /** One finger is the game's (a DS's stylus), more are a gesture till all are up. It reaches the game POINTER_HOLD late, or
+     *  the first finger of a gesture would press what is under it; let go sooner, it is a press of POINTER_TAP then. */
+    private static final int POINTER_HOLD = 45, POINTER_TAP = 50;
+    private final Handler mPointer = new Handler(Looper.getMainLooper());
+    private boolean mHeldBack;
+    private float mX, mY;
+
+    private void pointer(MotionEvent e, int a, boolean down) {
+        mX = e.getX() / mLayout.getWidth();
+        mY = e.getY() / mLayout.getHeight();
+        if (a == MotionEvent.ACTION_DOWN) {
+            mPointer.removeCallbacksAndMessages(null);
+            Bridge.nativePointer(false, mX, mY);
+            mHeldBack = true;
+            mPointer.postDelayed(() -> { mHeldBack = false; if (Bridge.nativeGameFocus()) Bridge.nativePointer(true, mX, mY); }, POINTER_HOLD);
+        } else if (mFingers || a == MotionEvent.ACTION_CANCEL) {
+            mPointer.removeCallbacksAndMessages(null);
+            mHeldBack = false;
+            Bridge.nativePointer(false, mX, mY);
+        } else if (!mHeldBack) {
+            Bridge.nativePointer(down, mX, mY);
+        } else if (!down) {
+            mPointer.removeCallbacksAndMessages(null);
+            mHeldBack = false;
+            if (Bridge.nativeGameFocus()) Bridge.nativePointer(true, mX, mY);
+            mPointer.postDelayed(() -> Bridge.nativePointer(false, mX, mY), POINTER_TAP);
+        }
+    }
+
     @Override public boolean dispatchTouchEvent(MotionEvent e) {
         if (mBrokenLibraries || mLayout.getWidth() == 0) return super.dispatchTouchEvent(e);
         int a = e.getActionMasked();
@@ -271,8 +302,7 @@ public class MainActivity extends SDLActivity {
         if (a == MotionEvent.ACTION_DOWN) mFingers = false;
         if (e.getPointerCount() > 1) mFingers = true;
         if (Bridge.nativeGameFocus()) fingers(e, a);
-        // One finger is the game's (a DS's stylus); more are a gesture, till all are up.
-        Bridge.nativePointer(down && !mFingers, e.getX() / mLayout.getWidth(), e.getY() / mLayout.getHeight());
+        pointer(e, a, down);
         // The end of a touch always reaches SDL: the game may have taken over in its middle.
         if (down && Bridge.nativeGameFocus()) return true;
         return super.dispatchTouchEvent(e);
