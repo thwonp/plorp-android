@@ -32,6 +32,11 @@ bool pd_open_settings(pd_settings_page page);
 bool pd_is_home(void);                 /* the default home app is us */
 bool pd_has_files_access(void);
 
+/* A gesture over a game (pd_touch.h's pd_touch: 1 three-finger tap, 2 pinch),
+ * then cleared; the fd is readable while there is one. */
+int  pd_touch_take(void);
+int  pd_touch_fd(void);
+
 int  pd_battery_percent(void);         /* -1 unknown */
 bool pd_battery_charging(void);
 bool pd_wifi_connected(void);

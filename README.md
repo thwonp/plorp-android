@@ -24,6 +24,8 @@ It needs Android 10 or later on a 64-bit ARM device.
 | Guide, or Android Back | Menu |
 | Start, then Select | Menu |
 | The same, held for a second | Game switcher |
+| Three-finger tap | Muse+ |
+| Pinch in | Game switcher |
 
 On the One35, use Start then Select for the switcher: holding Back there goes
 to Android's home screen.

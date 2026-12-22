@@ -251,11 +251,28 @@ public class MainActivity extends SDLActivity {
         return super.dispatchGenericMotionEvent(e);
     }
 
+    private boolean mFingers;
+
+    /** To the gestures of pd_touch.h: a three-finger tap and a pinch over a game. */
+    private void fingers(MotionEvent e, int a) {
+        float side = Math.min(mLayout.getWidth(), mLayout.getHeight());
+        int i = e.getActionIndex();
+        if (a == MotionEvent.ACTION_DOWN || a == MotionEvent.ACTION_CANCEL) Bridge.nativeFinger(3, 0, 0, 0, side);
+        if (a == MotionEvent.ACTION_DOWN || a == MotionEvent.ACTION_POINTER_DOWN) Bridge.nativeFinger(0, e.getPointerId(i), e.getX(i), e.getY(i), side);
+        else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_POINTER_UP) Bridge.nativeFinger(2, e.getPointerId(i), e.getX(i), e.getY(i), side);
+        else if (a == MotionEvent.ACTION_MOVE)
+            for (int p = 0; p < e.getPointerCount(); p++) Bridge.nativeFinger(1, e.getPointerId(p), e.getX(p), e.getY(p), side);
+    }
+
     @Override public boolean dispatchTouchEvent(MotionEvent e) {
         if (mBrokenLibraries || mLayout.getWidth() == 0) return super.dispatchTouchEvent(e);
         int a = e.getActionMasked();
         boolean down = a != MotionEvent.ACTION_UP && a != MotionEvent.ACTION_CANCEL;
-        Bridge.nativePointer(down, e.getX() / mLayout.getWidth(), e.getY() / mLayout.getHeight());
+        if (a == MotionEvent.ACTION_DOWN) mFingers = false;
+        if (e.getPointerCount() > 1) mFingers = true;
+        if (Bridge.nativeGameFocus()) fingers(e, a);
+        // One finger is the game's (a DS's stylus); more are a gesture, till all are up.
+        Bridge.nativePointer(down && !mFingers, e.getX() / mLayout.getWidth(), e.getY() / mLayout.getHeight());
         // The end of a touch always reaches SDL: the game may have taken over in its middle.
         if (down && Bridge.nativeGameFocus()) return true;
         return super.dispatchTouchEvent(e);

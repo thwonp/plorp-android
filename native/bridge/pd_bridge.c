@@ -8,11 +8,15 @@
 #include <fcntl.h>
 #include <jni.h>
 #include <pthread.h>
+#include <stdatomic.h>
 #include <stdio.h>
+#include <sys/eventfd.h>
+#include <time.h>
 #include <unistd.h>
 
 #include "diatom_port.h"
 #include "pd_bridge.h"
+#include "pd_touch.h"
 #include "pd_shm.h"
 
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, "plorp", __VA_ARGS__)
@@ -182,6 +186,37 @@ JNIEXPORT void JNICALL Java_com_plorp_android_Bridge_nativePointer(JNIEnv *e, jc
 	if (!in) return;
 	atomic_store(&in->pointer, PD_POINTER(down, xi, yi));
 	pd_input_commit(in);
+}
+
+/* The fingers over a game. */
+static _Atomic int touch_got, touch_efd = -1;
+
+int pd_touch_fd(void)
+{
+	if (atomic_load(&touch_efd) < 0) atomic_store(&touch_efd, eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC));
+	return atomic_load(&touch_efd);
+}
+
+int pd_touch_take(void)
+{
+	uint64_t n;
+
+	if (atomic_load(&touch_efd) >= 0) (void)!read(atomic_load(&touch_efd), &n, sizeof n);
+	return atomic_exchange(&touch_got, 0);
+}
+
+JNIEXPORT void JNICALL Java_com_plorp_android_Bridge_nativeFinger(JNIEnv *e, jclass c, jint what, jint id, jfloat x, jfloat y, jfloat side)
+{
+	static pd_multi m;             /* the UI thread's */
+	struct timespec t;
+	pd_touch g;
+
+	(void)e; (void)c;
+	clock_gettime(CLOCK_MONOTONIC, &t);
+	g = pd_multi_step(&m, (pd_finger)what, id, x, y, side, (unsigned)(t.tv_sec * 1000 + t.tv_nsec / 1000000));
+	if (g == PD_TOUCH_NONE) return;
+	atomic_store(&touch_got, g);
+	if (atomic_load(&touch_efd) >= 0) { uint64_t one = 1; (void)!write(atomic_load(&touch_efd), &one, sizeof one); }
 }
 
 /* The window lost focus: Android sends no key-ups then. */

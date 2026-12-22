@@ -37,6 +37,8 @@ final class Bridge {
     static native boolean nativeKey(int code, boolean down);
     static native void nativeAxes(float lx, float ly, float rx, float ry, float hx, float hy, float lt, float rt);
     static native void nativePointer(boolean down, float x, float y);
+    /** What: pd_touch.h's pd_finger (down, move, up, cancel). Pixels. */
+    static native void nativeFinger(int what, int id, float x, float y, float side);
     static native void nativeRelease();
     static native boolean nativeGameFocus();
     static native void nativeLogTo(String path, String line);
