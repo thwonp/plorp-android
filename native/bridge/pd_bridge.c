@@ -214,7 +214,7 @@ JNIEXPORT void JNICALL Java_com_plorp_android_Bridge_nativeFinger(JNIEnv *e, jcl
 	(void)e; (void)c;
 	clock_gettime(CLOCK_MONOTONIC, &t);
 	g = pd_multi_step(&m, (pd_finger)what, id, x, y, side, (unsigned)(t.tv_sec * 1000 + t.tv_nsec / 1000000));
-	if (g == PD_TOUCH_NONE) return;
+	if (g != PD_TOUCH_TAP3 && g != PD_TOUCH_PINCH) return;   /* spread: the switcher's only */
 	atomic_store(&touch_got, g);
 	if (atomic_load(&touch_efd) >= 0) { uint64_t one = 1; (void)!write(atomic_load(&touch_efd), &one, sizeof one); }
 }

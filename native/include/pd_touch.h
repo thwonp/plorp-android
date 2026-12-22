@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT */
-/* The two gestures of more than one finger: a tap with three, and two pinched
- * together. Android owns the swipes in from the screen's edges. The shelf
+/* The gestures of more than one finger: a tap with three, and two pinched
+ * together or spread apart. Android owns the swipes in from the screen's edges. The shelf
  * (plorpOS's touch.c, SDL's fingers) and a game (pd_bridge.c, the activity's)
  * go by this one. Positions in pixels, `side` the screen's short side. */
 #ifndef PD_TOUCH_H
@@ -15,7 +15,7 @@
 #define PD_PINCH_LEFT 0.70f    /* ... and to this part of where they began */
 
 typedef enum { PD_FINGER_DOWN, PD_FINGER_MOVE, PD_FINGER_UP, PD_FINGER_CANCEL } pd_finger;
-typedef enum { PD_TOUCH_NONE, PD_TOUCH_TAP3, PD_TOUCH_PINCH } pd_touch;
+typedef enum { PD_TOUCH_NONE, PD_TOUCH_TAP3, PD_TOUCH_PINCH, PD_TOUCH_SPREAD } pd_touch;
 typedef struct {
 	struct { bool down; long long id; float x0, y0, x, y; } f[5];
 	int      n, most;
@@ -64,6 +64,7 @@ static inline pd_touch pd_multi_step(pd_multi *m, pd_finger ev, long long id, fl
 			float d = pd_multi_apart(m);
 
 			if (m->apart - d >= PD_PINCH_IN * side && d <= PD_PINCH_LEFT * m->apart) { m->done = true; return PD_TOUCH_PINCH; }
+			if (d - m->apart >= PD_PINCH_IN * side && m->apart <= PD_PINCH_LEFT * d) { m->done = true; return PD_TOUCH_SPREAD; }
 		}
 		return PD_TOUCH_NONE;
 	}
