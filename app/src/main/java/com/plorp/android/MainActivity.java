@@ -6,13 +6,13 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.hardware.input.InputManager;
 import android.media.AudioManager;
+import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Looper;
 import android.os.Handler;
 import android.os.Process;
 import android.os.SystemClock;
-import android.provider.Settings;
 import android.system.Os;
 import android.util.Log;
 import android.view.InputDevice;
@@ -23,6 +23,7 @@ import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 
+import java.util.Arrays;
 import org.libsdl.app.SDLActivity;
 import org.libsdl.app.SDLControllerManager;
 import org.libsdl.app.SDLSurface;
@@ -166,7 +167,7 @@ public class MainActivity extends SDLActivity {
         SDLSurface s = super.createSDLSurface(c);
         s.getHolder().addCallback(new SurfaceHolder.Callback() {
             @Override public void surfaceCreated(SurfaceHolder h) {}
-            @Override public void surfaceChanged(SurfaceHolder h, int f, int w, int hgt) { link.attach(s, w, hgt); }
+            @Override public void surfaceChanged(SurfaceHolder h, int f, int w, int hgt) { link.attach(s, w, hgt); sideEdges(w, hgt); }
             @Override public void surfaceDestroyed(SurfaceHolder h) {}
         });
         return s;
@@ -192,10 +193,7 @@ public class MainActivity extends SDLActivity {
     @Override public void onWindowFocusChanged(boolean on) {
         super.onWindowFocusChanged(on);
         if (mBrokenLibraries) return;
-        if (on) {
-            immersive();
-            Bridge.nativeSideEdges(Settings.Secure.getInt(getContentResolver(), "navigation_mode", 0) == 2);
-        }
+        if (on) immersive();
         else Bridge.nativeRelease();
     }
 
@@ -282,7 +280,7 @@ public class MainActivity extends SDLActivity {
     /** One finger is the game's (a DS's stylus), more are a gesture till all are up. It reaches the game POINTER_HOLD late, or
      *  the first finger of a gesture would press what is under it, at the place it came down, and stays POINTER_MIN at least:
      *  a game that looks once a frame would miss a shorter one. */
-    private static final int POINTER_HOLD = 45, POINTER_MIN = 50;
+    private static final int POINTER_HOLD = 45, POINTER_MIN = 50, SIDE_SWIPE = 60;
     private final Handler mPointer = new Handler(Looper.getMainLooper());
     private boolean mHeldBack;
     private long mPressed;
@@ -294,14 +292,38 @@ public class MainActivity extends SDLActivity {
         if (Bridge.nativeGameFocus()) Bridge.nativePointer(true, x, y);
     }
 
+    /** A finger that came down on a side edge over a game: swiped in it is Menu, as Back is; else it is the game's after all. */
+    private int mSide;
+    private float mX0, mY0;
+
+    private boolean side(MotionEvent e, int a) {
+        float in = (e.getX() - mX0) * mSide, dy = Math.abs(e.getY() - mY0);
+        if (a != MotionEvent.ACTION_MOVE || mFingers) { mSide = 0; return false; }
+        if (in >= SIDE_SWIPE && in > dy) {
+            mSide = 0;
+            mFingers = true;           // nothing more of it for the game
+            mHeldBack = false;
+            menuTap();
+        } else if (dy >= SIDE_SWIPE) {
+            mSide = 0;
+            press(mX, mY);
+        }
+        return true;
+    }
+
     private void pointer(MotionEvent e, int a, boolean down) {
         mX = e.getX() / mLayout.getWidth();
         mY = e.getY() / mLayout.getHeight();
+        if (mSide != 0 && side(e, a)) return;
         if (a == MotionEvent.ACTION_DOWN) {
             float x = mX, y = mY;
             mPointer.removeCallbacksAndMessages(null);
             Bridge.nativePointer(false, x, y);
             mHeldBack = true;
+            mX0 = e.getX(); mY0 = e.getY();
+            int edge = mLayout.getWidth() / 24;
+            mSide = !Bridge.nativeGameFocus() ? 0 : mX0 < edge ? 1 : mX0 >= mLayout.getWidth() - edge ? -1 : 0;
+            if (mSide != 0) return;
             mPointer.postDelayed(() -> press(x, y), POINTER_HOLD);
             // A finger that moved meanwhile and rests now sends nothing more.
             mPointer.postDelayed(() -> { if (Bridge.nativeGameFocus()) Bridge.nativePointer(true, mX, mY); }, POINTER_HOLD + 20);
@@ -328,9 +350,27 @@ public class MainActivity extends SDLActivity {
         if (e.getPointerCount() > 1) mFingers = true;
         if (Bridge.nativeGameFocus()) fingers(e, a);
         pointer(e, a, down);
-        if (a == MotionEvent.ACTION_CANCEL) Bridge.nativeTouchTaken();
         // The end of a touch always reaches SDL: the game may have taken over in its middle.
         if (down && Bridge.nativeGameFocus()) return true;
-        return super.dispatchTouchEvent(e);
+        return super.dispatchTouchEvent(a == MotionEvent.ACTION_CANCEL ? cancelled(e) : e);
+    }
+
+    /** SDL makes finger-ups of a cancel, which would be a tap: touch.c knows these by a pressure below 0. */
+    private static MotionEvent cancelled(MotionEvent e) {
+        int n = e.getPointerCount();
+        MotionEvent.PointerProperties[] id = new MotionEvent.PointerProperties[n];
+        MotionEvent.PointerCoords[] at = new MotionEvent.PointerCoords[n];
+        for (int i = 0; i < n; i++) {
+            e.getPointerProperties(i, id[i] = new MotionEvent.PointerProperties());
+            e.getPointerCoords(i, at[i] = new MotionEvent.PointerCoords());
+            at[i].pressure = -1;
+        }
+        return MotionEvent.obtain(e.getDownTime(), e.getEventTime(), MotionEvent.ACTION_CANCEL, n, id, at, 0, 0, 1, 1, e.getDeviceId(), 0, e.getSource(), 0);
+    }
+
+    /** The side edges are ours, or Android's own Back would come on top of ours, and only at the second swipe while its bars are hidden. */
+    private void sideEdges(int w, int h) {
+        int b = w / 12;
+        mLayout.setSystemGestureExclusionRects(Arrays.asList(new Rect(0, 0, b, h), new Rect(w - b, 0, w, h)));
     }
 }
