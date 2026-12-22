@@ -294,7 +294,7 @@ public class MainActivity extends SDLActivity {
         return super.dispatchGenericMotionEvent(e);
     }
 
-    private boolean mFingers;
+    private boolean mFingers, mGameTouch;
 
     /** To the gestures of pd_touch.h: a three-finger tap and a pinch over a game. */
     private void fingers(MotionEvent e, int a) {
@@ -376,10 +376,11 @@ public class MainActivity extends SDLActivity {
         if (mBrokenLibraries || mLayout.getWidth() == 0) return super.dispatchTouchEvent(e);
         int a = e.getActionMasked();
         boolean down = a != MotionEvent.ACTION_UP && a != MotionEvent.ACTION_CANCEL;
-        if (a == MotionEvent.ACTION_DOWN) mFingers = false;
+        if (a == MotionEvent.ACTION_DOWN) { mFingers = false; mGameTouch = Bridge.nativeGameFocus(); }
         if (e.getPointerCount() > 1) mFingers = true;
-        if (Bridge.nativeGameFocus()) fingers(e, a);
-        pointer(e, a, down);
+        // One that began on a menu is the menu's to its end, though the game is back by then.
+        if (mGameTouch && Bridge.nativeGameFocus()) fingers(e, a);
+        if (mGameTouch) pointer(e, a, down);
         // The end of a touch always reaches SDL: the game may have taken over in its middle.
         if (down && Bridge.nativeGameFocus()) return true;
         return super.dispatchTouchEvent(a == MotionEvent.ACTION_CANCEL ? cancelled(e) : e);
