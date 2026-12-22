@@ -61,6 +61,10 @@ final class Bridge {
         charging = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0;
     }
 
+    /** Handhelds whose pad says B for the button labelled A. */
+    static boolean faceSwapDefault() { return Build.MODEL.replace('_', ' ').equals("MagicX One 35"); }
+    static volatile boolean faceSwap = faceSwapDefault();
+    static void setFaceSwap(boolean on) { faceSwap = on; }
     static void gameShow(boolean on) { act.link.show(on); }
     static boolean gameServiceStart() { return act.link.start(); }
 

@@ -37,6 +37,12 @@ bool pd_has_files_access(void);
 int  pd_touch_take(void);
 int  pd_touch_fd(void);
 
+/* A pad whose keys go by the Xbox places (right is B) while its labels do not
+ * (right is A): A and B, X and Y change places, in the menus and in games. The
+ * default: a handheld known to be one. */
+bool pd_face_swap_default(void);
+void pd_face_swap(bool on);
+
 int  pd_battery_percent(void);         /* -1 unknown */
 bool pd_battery_charging(void);
 bool pd_wifi_connected(void);

@@ -296,6 +296,8 @@ int  pd_volume_get(int *max)     { if (max) *max = volume(1); return volume(0); 
 void pd_volume_set(int level)    { CALLV("volumeSet", "(I)V", (jint)level); }
 int  pd_brightness_get(void)     { CALL(jint, -1, Int, "brightness", "()I"); }
 void pd_brightness_set(int p)    { CALLV("brightnessSet", "(I)V", (jint)p); }
+bool pd_face_swap_default(void)  { CALL(jboolean, false, Boolean, "faceSwapDefault", "()Z"); }
+void pd_face_swap(bool on)       { CALLV("setFaceSwap", "(Z)V", (jboolean)on); }
 void pd_keep_screen_on(bool on)  { CALLV("keepScreenOn", "(Z)V", (jboolean)on); }
 void pd_rumble(unsigned s, unsigned ms) { CALLV("rumble", "(II)V", (jint)s, (jint)ms); }
 float pd_refresh_hz(void)        { CALL(jfloat, 60.f, Float, "refreshHz", "()F"); }

@@ -28,6 +28,9 @@ It needs Android 10 or later on a 64-bit ARM device.
 | Pinch in | Game switcher |
 | Pinch out | Closes the game switcher |
 
+`Swap A/B and X/Y` in System Settings is for a pad whose labels and buttons disagree;
+it is on by default on the One35.
+
 On the One35, use Start then Select for the switcher: holding Back there goes
 to Android's home screen.
 

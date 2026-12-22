@@ -15,6 +15,7 @@ import android.os.Process;
 import android.os.SystemClock;
 import android.system.Os;
 import android.util.Log;
+import android.util.SparseIntArray;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
@@ -199,7 +200,36 @@ public class MainActivity extends SDLActivity {
 
     // ---- input: SDL for the launcher, the shared page for the game ----
 
-    @Override public boolean dispatchKeyEvent(KeyEvent e) {
+    /** A pad's keys that are down, and what each was passed on as: it comes up as that, whatever the setting is by then. */
+    private final SparseIntArray mFace = new SparseIntArray();
+
+    private static int faceSwapped(int k) {
+        switch (k) {
+            case KeyEvent.KEYCODE_BUTTON_A: return KeyEvent.KEYCODE_BUTTON_B;
+            case KeyEvent.KEYCODE_BUTTON_B: return KeyEvent.KEYCODE_BUTTON_A;
+            case KeyEvent.KEYCODE_BUTTON_X: return KeyEvent.KEYCODE_BUTTON_Y;
+            case KeyEvent.KEYCODE_BUTTON_Y: return KeyEvent.KEYCODE_BUTTON_X;
+            default: return k;
+        }
+    }
+
+    /** Swap A/B and X/Y, for the menus and the games alike. A key no device sent (adb's `input`) stays what it says. */
+    private KeyEvent face(KeyEvent e) {
+        int k = e.getKeyCode(), at = e.getDeviceId() << 10 | k, to;
+        if (e.getDeviceId() <= 0 || faceSwapped(k) == k) return e;
+        if (e.getAction() == KeyEvent.ACTION_DOWN) {
+            to = e.getRepeatCount() > 0 ? mFace.get(at, k) : Bridge.faceSwap ? faceSwapped(k) : k;
+            mFace.put(at, to);
+        } else {
+            to = mFace.get(at, k);
+            mFace.delete(at);
+        }
+        return to == k ? e : new KeyEvent(e.getDownTime(), e.getEventTime(), e.getAction(), to, e.getRepeatCount(), e.getMetaState(),
+                e.getDeviceId(), e.getScanCode(), e.getFlags(), e.getSource());
+    }
+
+    @Override public boolean dispatchKeyEvent(KeyEvent raw) {
+        KeyEvent e = face(raw);
         int k = e.getKeyCode();
         boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
         if (mBrokenLibraries) return super.dispatchKeyEvent(e);
