@@ -37,6 +37,12 @@ bool pd_has_files_access(void);
 int  pd_touch_take(void);
 int  pd_touch_fd(void);
 
+/* The shelf's touches. Taken: Android made the last one a gesture of its own
+ * (once). Side edges: gesture navigation, where a swipe from the side is
+ * Android's Back and arrives as BACKSPACE. */
+bool pd_touch_taken(void);
+bool pd_side_edges_androids(void);
+
 int  pd_battery_percent(void);         /* -1 unknown */
 bool pd_battery_charging(void);
 bool pd_wifi_connected(void);

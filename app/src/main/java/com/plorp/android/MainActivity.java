@@ -12,6 +12,7 @@ import android.os.Looper;
 import android.os.Handler;
 import android.os.Process;
 import android.os.SystemClock;
+import android.provider.Settings;
 import android.system.Os;
 import android.util.Log;
 import android.view.InputDevice;
@@ -191,7 +192,10 @@ public class MainActivity extends SDLActivity {
     @Override public void onWindowFocusChanged(boolean on) {
         super.onWindowFocusChanged(on);
         if (mBrokenLibraries) return;
-        if (on) immersive();
+        if (on) {
+            immersive();
+            Bridge.nativeSideEdges(Settings.Secure.getInt(getContentResolver(), "navigation_mode", 0) == 2);
+        }
         else Bridge.nativeRelease();
     }
 
@@ -203,6 +207,13 @@ public class MainActivity extends SDLActivity {
         if (mBrokenLibraries) return super.dispatchKeyEvent(e);
         if (mediaKey(k)) { getSystemService(AudioManager.class).dispatchMediaKeyEvent(e); return true; }
         if (down) link.keyTime = e.getEventTime();
+        if (k == KeyEvent.KEYCODE_BACK && (mNavBack || (e.getFlags() & KeyEvent.FLAG_VIRTUAL_HARD_KEY) != 0 && !Bridge.nativeGameFocus())) {
+            // Android's own Back, a swipe from the side or its button: one step back on the shelf, as B. A game's is the menu.
+            if (down && e.getRepeatCount() == 0) onNativeKeyDown(KeyEvent.KEYCODE_DEL);
+            if (!down) onNativeKeyUp(KeyEvent.KEYCODE_DEL);
+            mNavBack = down;
+            return true;
+        }
         if (k == KeyEvent.KEYCODE_BACK || k == KeyEvent.KEYCODE_BUTTON_MODE) { if (e.getRepeatCount() == 0) back(down); return true; }
         if (e.getRepeatCount() == 0) Bridge.nativeKey(k, down);
         boolean pad = KeyEvent.isGamepadButton(k) || (k >= KeyEvent.KEYCODE_DPAD_UP && k <= KeyEvent.KEYCODE_DPAD_RIGHT);
@@ -213,6 +224,8 @@ public class MainActivity extends SDLActivity {
         }
         return super.dispatchKeyEvent(e) || pad;
     }
+
+    private boolean mNavBack;      // it went down as the shelf's, so it comes up there too
 
     /** For the media session (Muse, or whatever plays): SDL would swallow them. */
     private static boolean mediaKey(int k) {
@@ -315,6 +328,7 @@ public class MainActivity extends SDLActivity {
         if (e.getPointerCount() > 1) mFingers = true;
         if (Bridge.nativeGameFocus()) fingers(e, a);
         pointer(e, a, down);
+        if (a == MotionEvent.ACTION_CANCEL) Bridge.nativeTouchTaken();
         // The end of a touch always reaches SDL: the game may have taken over in its middle.
         if (down && Bridge.nativeGameFocus()) return true;
         return super.dispatchTouchEvent(e);

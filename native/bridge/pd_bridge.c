@@ -219,6 +219,13 @@ JNIEXPORT void JNICALL Java_com_plorp_android_Bridge_nativeFinger(JNIEnv *e, jcl
 	if (atomic_load(&touch_efd) >= 0) { uint64_t one = 1; (void)!write(atomic_load(&touch_efd), &one, sizeof one); }
 }
 
+static _Atomic bool touch_taken, side_edges;
+
+bool pd_touch_taken(void)         { return atomic_exchange(&touch_taken, false); }
+bool pd_side_edges_androids(void) { return atomic_load(&side_edges); }
+JNIEXPORT void JNICALL Java_com_plorp_android_Bridge_nativeTouchTaken(JNIEnv *e, jclass c) { (void)e; (void)c; atomic_store(&touch_taken, true); }
+JNIEXPORT void JNICALL Java_com_plorp_android_Bridge_nativeSideEdges(JNIEnv *e, jclass c, jboolean on) { (void)e; (void)c; atomic_store(&side_edges, on); }
+
 /* The window lost focus: Android sends no key-ups then. */
 JNIEXPORT void JNICALL Java_com_plorp_android_Bridge_nativeRelease(JNIEnv *e, jclass c)
 {

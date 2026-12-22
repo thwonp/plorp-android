@@ -39,6 +39,10 @@ final class Bridge {
     static native void nativePointer(boolean down, float x, float y);
     /** What: pd_touch.h's pd_finger (down, move, up, cancel). Pixels. */
     static native void nativeFinger(int what, int id, float x, float y, float side);
+    /** Android took the touch for a gesture of its own: the finger-up SDL is told next is no tap. */
+    static native void nativeTouchTaken();
+    /** Gesture navigation: the side edges are Android's Back, not ours. */
+    static native void nativeSideEdges(boolean androids);
     static native void nativeRelease();
     static native boolean nativeGameFocus();
     static native void nativeLogTo(String path, String line);
