@@ -80,7 +80,10 @@ final class AppsList {
             used.add(icon);
             boolean sys = (a.applicationInfo.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
             String label = String.valueOf(r.loadLabel(pm)).replaceAll("[\\t\\r\\n]+", " ").trim();
-            rows.add(new String[] {comp, label.isEmpty() ? a.packageName : label, f.getPath(), sys ? "1" : "0"});
+            // The launcher's fonts are Latin: a name with no Latin letter (Chinese)
+            // would be an empty row, so the package name stands in.
+            boolean drawn = label.matches("[ -~]+") || label.codePoints().anyMatch(p -> p < 0x250 && Character.isLetter(p));
+            rows.add(new String[] {comp, drawn ? label : a.packageName, f.getPath(), sys ? "1" : "0"});
         }
         Collator col = Collator.getInstance();
         rows.sort((x, y) -> { int d = col.compare(x[1], y[1]); return d != 0 ? d : x[0].compareTo(y[0]); });
