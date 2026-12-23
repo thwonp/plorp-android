@@ -38,7 +38,13 @@ final class GameLink implements ServiceConnection {
     GameLink(Context c) { ctx = c.getApplicationContext(); }
 
     synchronized boolean start() {
-        if (bound) return true;
+        if (bound) {
+            // Android drops a process that does not attach within 10 s, and neither starts another nor tells us.
+            if (game != null || SystemClock.uptimeMillis() - lastBind < 6000 || Wake.up(ctx, "game")) return true;
+            Log.w(TAG, "no :game process, binding again");
+            ctx.unbindService(this);
+            bound = false;
+        }
         lastBind = SystemClock.uptimeMillis();
         Wake.watch(ctx, "game");
         if (Bridge.debugSwitch("no-game-bind")) {       // tests Wake: bind once the provider has started :game

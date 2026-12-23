@@ -12,6 +12,7 @@ cd "$(dirname "$0")/.."
 export PD_WHO=${PD_WHO:-app}
 . tools/lab.env
 standin=${PD_STANDIN:-}; standin=${standin//,/;}
+mkdir -p build   # the APK, and the log: $PD_WHO.log
 kind=${1:-debug}; task=assemble${kind^}
 [ "${2:-}" = --committed ] && clean=1 || clean=
 name=plorp-$kind
@@ -52,8 +53,7 @@ K="$PD_KEYSTORE"
 [ -r \"\$K\" ] && [ -r \"\${K%.p12}.password\" ] || { echo \"error: no signing key at \$K\"; exit 1; }
 export CMAKE_BUILD_PARALLEL_LEVEL=\$(nproc)
 \$G/bin/gradle --console=plain -q --max-workers=\$(nproc) -p app $task -Pdeps=\$HOME/plorp/deps/arm64 -Pkeystore=\"\$K\" -PkeyAlias='$PD_KEY_ALIAS' -Pstandin='${standin}' '-Prevs=$revs'
-echo BUILD-OK" | tee /tmp/plorp-build-$PD_WHO.log | { grep -E 'error|warning: unused|FAILED|undefined|^e:|wrong|^>|BUILD' || true; } | tail -40
-grep -q BUILD-OK /tmp/plorp-build-$PD_WHO.log
-mkdir -p build
+echo BUILD-OK" | tee "build/$PD_WHO.log" | { grep -E 'error|warning: unused|FAILED|undefined|^e:|wrong|^>|BUILD' || true; } | tail -40
+grep -q BUILD-OK "build/$PD_WHO.log"
 tools/desk.sh get "app/build/outputs/apk/$kind/plorp-$kind.apk" "build/$name.apk"
 ls -l "build/$name.apk"
