@@ -383,6 +383,7 @@ public class MainActivity extends SDLActivity {
         if (mGameTouch) pointer(e, a, down);
         // The end of a touch always reaches SDL: the game may have taken over in its middle.
         if (down && Bridge.nativeGameFocus()) return true;
+        Bridge.nativeTouchTime((int) e.getEventTime());
         return super.dispatchTouchEvent(a == MotionEvent.ACTION_CANCEL ? cancelled(e) : e);
     }
 

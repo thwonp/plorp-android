@@ -43,6 +43,9 @@ int  pd_touch_fd(void);
 bool pd_face_swap_default(void);
 void pd_face_swap(bool on);
 
+/* When the finger event being given to SDL happened, ms; on that thread only. */
+unsigned pd_touch_time(void);
+
 int  pd_battery_percent(void);         /* -1 unknown */
 bool pd_battery_charging(void);
 bool pd_wifi_connected(void);

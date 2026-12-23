@@ -219,6 +219,10 @@ JNIEXPORT void JNICALL Java_com_plorp_android_Bridge_nativeFinger(JNIEnv *e, jcl
 	if (atomic_load(&touch_efd) >= 0) { uint64_t one = 1; (void)!write(atomic_load(&touch_efd), &one, sizeof one); }
 }
 
+static unsigned touch_ms;        /* the UI thread's */
+unsigned pd_touch_time(void) { return touch_ms; }
+JNIEXPORT void JNICALL Java_com_plorp_android_Bridge_nativeTouchTime(JNIEnv *e, jclass c, jint ms) { (void)e; (void)c; touch_ms = (unsigned)ms; }
+
 /* The window lost focus: Android sends no key-ups then. */
 JNIEXPORT void JNICALL Java_com_plorp_android_Bridge_nativeRelease(JNIEnv *e, jclass c)
 {
