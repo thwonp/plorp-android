@@ -1,9 +1,10 @@
 #!/bin/bash
 # Third-party native libraries for arm64 Android, from pinned upstream sources.
-#   build-deps.sh [sdl] [curl] [ffmpeg] [sqlite]     default: all
+#   build-deps.sh [sdl] [curl] [ffmpeg] [sqlite] [video]     default: all
 # Runs on the build host (needs ANDROID_NDK_HOME and cmake, which tools/desk.sh sets).
 # Result: ~/plorp/deps/arm64/{include,lib,bin,licenses}. FFmpeg is LGPL 3 and
 # linked dynamically; Mbed TLS is static inside libavformat.so and curl.
+# The video player has an FFmpeg of its own, inside libmpv.so.
 set -euo pipefail
 : "${ANDROID_NDK_HOME:?}"
 BASE=${PD_DEPS:-$HOME/plorp/deps}; OUT=$BASE/arm64; DL=$BASE/dl
@@ -120,8 +121,136 @@ sqlite() {
 	echo "built sqlite"
 }
 
+# The video player's libmpv.so: mpv and all under it, FFmpeg included, static in one library, LGPL or freer.
+# Versions, checksums and FFmpeg's lists are those of external/plorpOS/mk/build-video-libs.sh: change them there
+# first. More here: MediaCodec, AAudio, and the picture straight from the decoder to GL (android-media-ndk).
+video() {
+	local V=$B/video S=$B/src GH=https://github.com
+	mkdir -p "$V/lib/pkgconfig" "$V/include"
+	fetch meson-1.9.1.tar.gz 4e076606f2afff7881d195574bddcd8d89286f35a17b4977a216f535dc0c74ac \
+		$GH/mesonbuild/meson/releases/download/1.9.1/meson-1.9.1.tar.gz
+	fetch mbedtls-3.6.8.tar.bz2 bc54b818e87f49c0b3281dd85d24adaede0e63b4e822e3fbd49c005a38b9595b \
+		$GH/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.8/mbedtls-3.6.8.tar.bz2
+	fetch dav1d-1.5.5.tar.xz ca96b1d0ba3f01f55de7231d775892b64994ba061aaeeaaa4f662a390b3abf9e \
+		https://downloads.videolan.org/pub/videolan/dav1d/1.5.5/dav1d-1.5.5.tar.xz
+	fetch freetype-2.13.3.tar.xz 0550350666d427c74daeb85d5ac7bb353acba5f76956395995311a9c6f063289 \
+		https://download.savannah.gnu.org/releases/freetype/freetype-2.13.3.tar.xz
+	fetch fribidi-1.0.16.tar.xz 1b1cde5b235d40479e91be2f0e88a309e3214c8ab470ec8a2744d82a5a9ea05c \
+		$GH/fribidi/fribidi/releases/download/v1.0.16/fribidi-1.0.16.tar.xz
+	fetch harfbuzz-10.4.0.tar.xz 480b6d25014169300669aa1fc39fb356c142d5028324ea52b3a27648b9beaad8 \
+		$GH/harfbuzz/harfbuzz/releases/download/10.4.0/harfbuzz-10.4.0.tar.xz
+	fetch libass-0.17.5.tar.xz 2dca25c0e0c837ddf00b52011b3f82cac1e4ddd3ad018227806b0c2288864acc \
+		$GH/libass/libass/releases/download/0.17.5/libass-0.17.5.tar.xz
+	fetch ffmpeg-8.1.4.tar.xz 8155bdaf6640bfcec206d543a152832d1737a225eb64edf7d9e4f912f0f04bac \
+		https://ffmpeg.org/releases/ffmpeg-8.1.4.tar.xz
+	fetch libplacebo-7.387.0.tar.gz 3bf5d72786682c194387c33d563872f6bfe202a9816f9dde6535a31a9b2e0d74 \
+		https://code.videolan.org/videolan/libplacebo/-/archive/v7.387.0/libplacebo-v7.387.0.tar.gz
+	fetch fast_float-8.0.2.tar.gz e14a33089712b681d74d94e2a11362643bd7d769ae8f7e7caefe955f57f7eacd \
+		$GH/fastfloat/fast_float/archive/refs/tags/v8.0.2.tar.gz
+	fetch Vulkan-Headers-1.4.309.tar.gz 437925ada160d86ed763d29dcb9318c1bb0d024d7deaf77bc7c170b8eb6b6f10 \
+		$GH/KhronosGroup/Vulkan-Headers/archive/refs/tags/v1.4.309.tar.gz
+	fetch mpv-0.42.0.tar.gz bcfebbfa2b65a6d88dc97ea18117831072373e38b5785a2afb874ed4df5070dd \
+		$GH/mpv-player/mpv/archive/refs/tags/v0.42.0.tar.gz
+
+	local CF="-O2 -fPIC -ffunction-sections -fdata-sections"
+	cat > "$B/cross.ini" <<-I
+	[binaries]
+	c = '$CC'
+	cpp = '$CC++'
+	ar = '$TC/llvm-ar'
+	strip = '$TC/llvm-strip'
+	pkg-config = 'pkg-config'
+	[built-in options]
+	c_args = ['-ffunction-sections', '-fdata-sections', '-I$V/include']
+	cpp_args = ['-ffunction-sections', '-fdata-sections', '-I$V/include']
+	c_link_args = ['-L$V/lib']
+	cpp_link_args = ['-L$V/lib']
+	[host_machine]
+	system = 'android'
+	cpu_family = 'aarch64'
+	cpu = 'aarch64'
+	endian = 'little'
+	I
+	# zlib is Android's own.
+	printf 'Name: zlib\nDescription: zlib\nVersion: 1.2.11\nLibs: -lz\n' > "$V/lib/pkgconfig/zlib.pc"
+	export PKG_CONFIG_LIBDIR=$V/lib/pkgconfig
+	step() { # name command...: its output to a log, shown when it fails
+		local n=$1 rc; shift
+		set +e; ( set -e; "$@" ) > "$B/video-$n.log" 2>&1; rc=$?; set -e
+		[ $rc = 0 ] || { tail -40 "$B/video-$n.log"; echo "!! $n failed, log $B/video-$n.log" >&2; exit 1; }
+		echo "built $n (video)"
+	}
+	mes() { # folder options...
+		cd "$S/$1"; shift
+		python3 "$S/meson-1.9.1/meson.py" setup b --cross-file "$B/cross.ini" --prefix "$V" --libdir lib \
+			--buildtype release -Doptimization=2 --default-library static --wrap-mode nofallback "$@"
+		ninja -C b -j"$J" install
+	}
+	v_mbedtls() {
+		cmake -G Ninja -S "$S/mbedtls-3.6.8" -B "$B/v-mbedtls" -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
+			-DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-$API -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_FLAGS="$CF" \
+			-DCMAKE_INSTALL_PREFIX="$V" -DENABLE_PROGRAMS=OFF -DENABLE_TESTING=OFF -DGEN_FILES=OFF -DUSE_SHARED_MBEDTLS_LIBRARY=OFF
+		cmake --build "$B/v-mbedtls" -j"$J"; cmake --install "$B/v-mbedtls"
+	}
+	v_ffmpeg() {
+		cd "$S/ffmpeg-8.1.4"
+		./configure --enable-cross-compile --arch=aarch64 --target-os=android --prefix="$V" \
+			--cc="$CC" --cxx="$CC++" --ar="$TC/llvm-ar" --nm="$TC/llvm-nm" --ranlib="$TC/llvm-ranlib" --strip="$TC/llvm-strip" \
+			--pkg-config=pkg-config --pkg-config-flags=--static \
+			--enable-static --disable-shared --enable-pic --disable-programs --disable-doc --disable-debug \
+			--disable-autodetect --disable-avdevice --enable-version3 --enable-mbedtls --enable-zlib --enable-libdav1d \
+			--enable-jni --enable-mediacodec \
+			--extra-cflags="-ffunction-sections -fdata-sections -I$V/include" --extra-ldflags="-L$V/lib" \
+			--disable-everything --enable-network \
+			--enable-protocol=file,http,https,tcp,tls,httpproxy,hls,crypto,data,udp \
+			--enable-demuxer=matroska,mov,avi,mpegts,mpegps,hls,aac,ac3,eac3,dts,mp3,flac,ogg,wav,srt,ass,webvtt,sup,h264,hevc,m4v,mpegvideo \
+			--enable-decoder=h264,hevc,mpeg4,mpeg2video,mpegvideo,mpeg1video,vp9,libdav1d,aac,aac_latm,ac3,eac3,dca,mp3,mp3float,mp2float,opus,vorbis,flac,pcm_s16le,pcm_s16be,pcm_s24le,pcm_s24be,pcm_s32le,pcm_f32le,pcm_u8,pcm_bluray,pcm_dvd,srt,subrip,ass,ssa,text,webvtt,movtext,pgssub \
+			--enable-decoder=h264_mediacodec,hevc_mediacodec,vp9_mediacodec,av1_mediacodec \
+			--enable-parser=h264,hevc,mpeg4video,mpegvideo,vp9,av1,aac,aac_latm,ac3,dca,mpegaudio,opus,vorbis,flac \
+			--enable-bsf=h264_mp4toannexb,hevc_mp4toannexb,aac_adtstoasc,extract_extradata,vp9_superframe_split,av1_frame_merge,null \
+			--enable-filter=buffer,buffersink,abuffer,abuffersink,scale,format,aformat,aresample,yadif,bwdif,transpose,hflip,vflip,rotate,null,anull
+		grep -q '^#define FFMPEG_LICENSE "LGPL version 3 or later"' config.h
+		grep -q '^#define CONFIG_HEVC_MEDIACODEC_DECODER 1' config_components.h
+		make -j"$J" install
+	}
+	v_libplacebo() { # mpv will not build without it; the tarball leaves two header-only submodules out
+		local t=$S/libplacebo-v7.387.0/3rdparty
+		rm -rf "$t/fast_float" "$t/Vulkan-Headers"
+		ln -s "$S/fast_float-8.0.2" "$t/fast_float"; ln -s "$S/Vulkan-Headers-1.4.309" "$t/Vulkan-Headers"
+		mes libplacebo-v7.387.0 -Dvulkan=disabled -Dopengl=disabled -Dd3d11=disabled -Dglslang=disabled -Dshaderc=disabled \
+			-Dlcms=disabled -Ddovi=disabled -Dlibdovi=disabled -Dunwind=disabled -Dxxhash=disabled -Ddemos=false -Dtests=false
+	}
+	v_link() { # only mpv's own names are to be seen outside, and the one that hands FFmpeg the Java VM
+		printf '{ global: mpv_*; av_jni_set_java_vm; local: *; };\n' > "$B/libmpv.map"
+		"$CC++" -shared -static-libstdc++ -o "$B/libmpv.so" -Wl,-soname,libmpv.so -Wl,--version-script="$B/libmpv.map" \
+			-Wl,--gc-sections -Wl,--no-undefined "$PAGE" -Wl,-u,av_jni_set_java_vm -Wl,--whole-archive "$V/lib/libmpv.a" -Wl,--no-whole-archive \
+			$(pkg-config --static --libs mpv | tr ' ' '\n' | grep -v -e '^-lmpv$' -e '^-lstdc++$' -e '^-pthread$' -e '^-lpthread$' | tr '\n' ' ')
+	}
+	step mbedtls v_mbedtls
+	step dav1d mes dav1d-1.5.5 -Denable_tools=false -Denable_tests=false
+	step freetype mes freetype-2.13.3 -Dzlib=system -Dbzip2=disabled -Dpng=disabled -Dharfbuzz=disabled -Dbrotli=disabled
+	step fribidi mes fribidi-1.0.16 -Ddocs=false -Dbin=false -Dtests=false
+	step harfbuzz mes harfbuzz-10.4.0 -Dauto_features=disabled -Dtests=disabled -Ddocs=disabled -Dutilities=disabled
+	step libass mes libass-0.17.5 -Dauto_features=disabled -Drequire-system-font-provider=false -Dasm=enabled
+	step ffmpeg v_ffmpeg
+	step libplacebo v_libplacebo
+	# As plorpOS: a subtitle track turned on reads from 1 s back, not 10 (6 s of standing still over Wi-Fi).
+	sed -i 's/^            pts -= 10\.0;$/            pts -= 1.0;/' "$S/mpv-0.42.0/player/loadfile.c"
+	grep -q '^            pts -= 1\.0;$' "$S/mpv-0.42.0/player/loadfile.c" || { echo "!! mpv: the line to change is gone" >&2; exit 1; }
+	step mpv mes mpv-0.42.0 -Dauto_features=disabled -Dgpl=false -Dcplayer=false -Dlibmpv=true -Dbuild-date=false \
+		-Dgl=enabled -Dplain-gl=enabled -Degl-android=enabled -Dandroid-media-ndk=enabled -Daaudio=enabled -Dzlib=enabled -Diconv=enabled
+	step link v_link
+	cp "$B/libmpv.so" "$OUT/lib/"; mkdir -p "$OUT/include/mpv"; cp "$V"/include/mpv/*.h "$OUT/include/mpv/"
+	l() { cp "$S/$1" "$OUT/licenses/$2"; }
+	l ffmpeg-8.1.4/COPYING.LGPLv3 COPYING.LGPLv3; l ffmpeg-8.1.4/COPYING.GPLv3 COPYING.GPLv3
+	l mpv-0.42.0/LICENSE.LGPL COPYING.LGPLv2.1; l mpv-0.42.0/Copyright mpv-Copyright.txt
+	l dav1d-1.5.5/COPYING dav1d.txt; l harfbuzz-10.4.0/COPYING HarfBuzz.txt; l libass-0.17.5/COPYING libass.txt
+	l freetype-2.13.3/docs/FTL.TXT FreeType-FTL.txt; l mbedtls-3.6.8/LICENSE MbedTLS.txt; l fast_float-8.0.2/LICENSE-MIT fast_float.txt
+	unset PKG_CONFIG_LIBDIR
+}
+
 TTF_SHA=0b2bf1e7b6568adbdbc9bb924643f79d9dedafe061fa1ed687d1d9ac4e453bfd
-for p in ${@:-sdl curl ffmpeg sqlite}; do case $p in sdl) sdl;; curl) curl_;; ffmpeg) ffmpeg;; sqlite) sqlite;; *) echo "unknown: $p"; exit 2;; esac; done
+for p in ${@:-sdl curl ffmpeg sqlite video}; do case $p in sdl) sdl;; curl) curl_;; ffmpeg) ffmpeg;; sqlite) sqlite;; video) video;; *) echo "unknown: $p"; exit 2;; esac; done
 for f in "$OUT"/lib/*.so "$OUT/bin/curl"; do
 	[ -e "$f" ] || continue
 	"$TC/llvm-readelf" -lW "$f" | awk '$1=="LOAD" && $NF!="0x4000"{bad=1} END{exit bad}' || { echo "!! not 16 KB aligned: $f" >&2; exit 1; }
