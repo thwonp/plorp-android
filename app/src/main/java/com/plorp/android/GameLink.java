@@ -75,7 +75,7 @@ final class GameLink implements ServiceConnection {
         game = IGame.Stub.asInterface(b);
         try {
             if (surface != null) send(surface);
-            if (background) game.background(true);
+            game.background(background);     // false too: a :game that outlived us was told true
         } catch (RemoteException e) { Log.w(TAG, "game", e); }
     }
 
