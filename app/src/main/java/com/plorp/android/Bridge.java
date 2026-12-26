@@ -108,6 +108,7 @@ final class Bridge {
 
     static boolean videoStart(String session) { return act.video.start(session); }
     static int videoPoll() { return act.video.poll(); }
+    static boolean videoThere() { return act.video.there(); }
     static void videoStop() { act.video.stop(); }
     static void videoShow(boolean on) { act.video.show(on); }
     static int videoCap(int i) { return VideoCaps.get(i); }

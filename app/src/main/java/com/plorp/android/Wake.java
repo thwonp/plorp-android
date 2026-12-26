@@ -53,10 +53,13 @@ public abstract class Wake extends ContentProvider {
         }, AFTER_MS);
     }
 
-    static boolean up(Context c, String name) {
+    static boolean up(Context c, String name) { return pid(c, name) != 0; }
+
+    /** 0: there is none. */
+    static int pid(Context c, String name) {
         for (ActivityManager.RunningAppProcessInfo p : c.getSystemService(ActivityManager.class).getRunningAppProcesses())
-            if (p.processName.endsWith(":" + name)) return true;
-        return false;
+            if (p.processName.endsWith(":" + name)) return p.pid;
+        return 0;
     }
 
     @Override public boolean onCreate() { return true; }

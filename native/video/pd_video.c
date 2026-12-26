@@ -16,6 +16,7 @@
 #include <unistd.h>
 
 #include "abswap.h"
+#include "plat_tmp.h"
 #include "platform.h"
 #include "video/player.h"
 
@@ -27,6 +28,8 @@
 #define J(name) Java_com_plorp_android_VideoService_##name
 
 int av_jni_set_java_vm(void *vm, void *log);   /* FFmpeg's, in libmpv.so: for MediaCodec */
+/* tools/ffmpeg-mediacodec.patch. Not there in somebody's own libmpv.so: then it is not given up. */
+extern int (*plorp_decoder_hook)(int ms) __attribute__((weak));
 
 static JavaVM *vm;
 static jclass cls;
@@ -102,6 +105,13 @@ void plat_pad_poll(in_state *st)
 		if (!d && (menu.down ? !menu.spent && now_ms() - menu.since < SWITCHER_HOLD_MS : tap)) st->pressed[IN_MENU] = true;
 		menu.down = d;
 	}
+}
+
+bool vp_leave_asked(void)
+{
+	uint32_t b = page && atomic_load(&page->focus) ? atomic_load(&page->buttons) | atomic_load(&page->pressed) : 0;
+
+	return pd_sdl_quit_asked() || b & DIATOM_BIT(ab_swapped() ? DIATOM_BTN_A : DIATOM_BTN_B);
 }
 
 int vp_pointer(float *x, float *y)
@@ -190,6 +200,47 @@ JNIEXPORT void JNICALL J(nativeUnplugged)(JNIEnv *e, jclass c)
 	pthread_mutex_unlock(&snd_mu);
 }
 
+/* ---- MediaCodec that hangs, as at a damaged place on the T618 ---- */
+
+#define NOWHERE_MS 3000                /* a picture takes 0.03 s, and 0.3 s on the One35 where it struggles */
+static atomic_llong dec_since;
+static atomic_bool dec_drop;
+
+long long vp_decoder_since(void) { return atomic_load(&dec_since); }
+void vp_decoder_drop(void) { atomic_store(&dec_drop, true); }
+
+static int decoder(int ms);
+#ifdef PD_DEBUG
+/* run/debug-decoder: "l" it gets nowhere, "c" a call into it does not come back. */
+static bool frozen(void)
+{
+	static const char file[] = PLAT_TMP "/debug-decoder";
+	FILE *f = fopen(file, "re");
+	int how = f ? fgetc(f) : 0;
+
+	if (f) fclose(f);
+	for (int ms = 1; how == 'c' || how == 'l'; ms += 10) {
+		usleep(10000);
+		if (how == 'l' && decoder(ms)) { unlink(file); return true; }
+	}
+	return false;
+}
+#else
+static bool frozen(void) { return false; }
+#endif
+
+/* From the decoder's thread, which mpv waits for. */
+static int decoder(int ms)
+{
+	struct timespec t;
+
+	if (ms > 0) return ms >= NOWHERE_MS || atomic_load(&dec_drop);
+	clock_gettime(CLOCK_BOOTTIME, &t);
+	atomic_store(&dec_since, ms ? 0 : t.tv_sec * 1000ll + t.tv_nsec / 1000000);
+	atomic_store(&dec_drop, false);
+	return ms ? 0 : frozen();
+}
+
 /* ---- its life ---- */
 
 bool vp_held(void) { return atomic_load(&held); }
@@ -223,6 +274,7 @@ JNIEXPORT jint JNI_OnLoad(JavaVM *v, void *unused)
 	cls = (*e)->NewGlobalRef(e, c);
 	pthread_key_create(&detach_key, detach);
 	av_jni_set_java_vm(vm, NULL);
+	if (&plorp_decoder_hook) plorp_decoder_hook = decoder;
 	return JNI_VERSION_1_6;
 }
 

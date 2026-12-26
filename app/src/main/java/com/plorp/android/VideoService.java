@@ -31,6 +31,18 @@ public class VideoService extends Service {
     private static AudioManager audio;
     private static AudioFocusRequest focus;
     private static boolean over, orphan;         // the player has ended; nobody is bound any more
+    @SuppressWarnings({"FieldCanBeLocal", "unused"})
+    private static IBinder launcher;             // kept: Android forgets a link to one that nothing refers to
+
+    /** plorp died: the player writes its place and leaves, and is gone in 3 s if it does not. */
+    private static void alone() {
+        synchronized (VideoService.class) {
+            orphan = true;
+            if (over || launcher == null) Process.killProcess(Process.myPid());    // null: it never began
+        }
+        nativeStop();
+        ui.postDelayed(() -> Process.killProcess(Process.myPid()), 3000);
+    }
 
     private final IVideo.Stub binder = new IVideo.Stub() {
         @Override public int pid() { return Process.myPid(); }
@@ -39,8 +51,8 @@ public class VideoService extends Service {
             if (s != null) s.release();
         }
         @Override public int run(String session, IBinder app) {
-            // The launcher is gone: the place is written, and nothing plays on without a screen.
-            try { app.linkToDeath(VideoService::nativeStop, 0); }
+            launcher = app;
+            try { app.linkToDeath(VideoService::alone, 0); }
             catch (RemoteException e) { return 1; }
             int rc = nativeRun(session, Paths.FILES + "/run/video.shm", Paths.RES, Paths.USERDATA + "/logs/launcher.log");
             synchronized (VideoService.class) {
@@ -75,13 +87,10 @@ public class VideoService extends Service {
         }, new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY));
     }
 
-    /** plorp died: the process stays until the player has left, no longer. */
+    /** Nobody is bound any more: plorp died, or the play is over. */
     @Override public void onDestroy() {
         super.onDestroy();
-        synchronized (VideoService.class) {
-            orphan = true;
-            if (over) Process.killProcess(Process.myPid());
-        }
+        alone();
     }
 
     @Override public IBinder onBind(Intent i) { return binder; }

@@ -40,7 +40,8 @@ final class VideoCaps {
 
     private static int tallest(VideoCapabilities v, int fps) {
         for (int h : new int[] {2160, 1440, 1080, 720, 480})
-            if (v.areSizeAndRateSupported(h == 480 ? 848 : h * 16 / 9, h, fps)) return h;
+            if (v.areSizeAndRateSupported(h == 480 ? 848 : h * 16 / 9, h, fps)
+                    || h == 1080 && v.areSizeAndRateSupported(1920, 1088, fps)) return h;      // in steps of 16 lines
         return 0;
     }
 

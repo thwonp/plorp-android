@@ -6,6 +6,7 @@
 # linked dynamically; Mbed TLS is static inside libavformat.so and curl.
 # The video player has an FFmpeg of its own, inside libmpv.so.
 set -euo pipefail
+HERE=$(cd "$(dirname "$0")" && pwd)
 : "${ANDROID_NDK_HOME:?}"
 BASE=${PD_DEPS:-$HOME/plorp/deps}; OUT=$BASE/arm64; DL=$BASE/dl
 B=$BASE/build/$(date +%Y%m%d-%H%M%S); J=${J:-12}; API=29
@@ -194,6 +195,7 @@ video() {
 	}
 	v_ffmpeg() {
 		cd "$S/ffmpeg-8.1.4"
+		patch -s -p1 < "$HERE/ffmpeg-mediacodec.patch"
 		./configure --enable-cross-compile --arch=aarch64 --target-os=android --prefix="$V" \
 			--cc="$CC" --cxx="$CC++" --ar="$TC/llvm-ar" --nm="$TC/llvm-nm" --ranlib="$TC/llvm-ranlib" --strip="$TC/llvm-strip" \
 			--pkg-config=pkg-config --pkg-config-flags=--static \
@@ -220,8 +222,8 @@ video() {
 		mes libplacebo-v7.387.0 -Dvulkan=disabled -Dopengl=disabled -Dd3d11=disabled -Dglslang=disabled -Dshaderc=disabled \
 			-Dlcms=disabled -Ddovi=disabled -Dlibdovi=disabled -Dunwind=disabled -Dxxhash=disabled -Ddemos=false -Dtests=false
 	}
-	v_link() { # only mpv's own names are to be seen outside, and the one that hands FFmpeg the Java VM
-		printf '{ global: mpv_*; av_jni_set_java_vm; local: *; };\n' > "$B/libmpv.map"
+	v_link() { # only mpv's own names are to be seen outside, the one that hands FFmpeg the Java VM, and our patch's
+		printf '{ global: mpv_*; av_jni_set_java_vm; plorp_decoder_hook; local: *; };\n' > "$B/libmpv.map"
 		"$CC++" -shared -static-libstdc++ -o "$B/libmpv.so" -Wl,-soname,libmpv.so -Wl,--version-script="$B/libmpv.map" \
 			-Wl,--gc-sections -Wl,--no-undefined "$PAGE" -Wl,-u,av_jni_set_java_vm -Wl,--whole-archive "$V/lib/libmpv.a" -Wl,--no-whole-archive \
 			$(pkg-config --static --libs mpv | tr ' ' '\n' | grep -v -e '^-lmpv$' -e '^-lstdc++$' -e '^-pthread$' -e '^-lpthread$' | tr '\n' ' ')

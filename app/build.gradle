@@ -35,7 +35,7 @@ android {
         storeFile ks; storeType 'pkcs12'; storePassword ksPass; keyAlias findProperty('keyAlias'); keyPassword ksPass
     } }
     buildTypes {
-        debug { if (ks) signingConfig signingConfigs.shared }
+        debug { if (ks) signingConfig signingConfigs.shared; externalNativeBuild { cmake { arguments '-DPD_DEBUG=ON' } } }
         release { if (ks) signingConfig signingConfigs.shared; minifyEnabled false }
     }
     buildFeatures { aidl true; buildConfig true }
@@ -92,6 +92,7 @@ tasks.register('pdRes', Sync) {
     from("$P/res/fonts") { include 'menu.ttf'; into 'res/web' }
     from("$projectDir/../cores") { include 'manifest.tsv', 'LICENSES.md'; rename 'LICENSES.md', 'CORES-LICENSES.md' }
     from("$projectDir/../cores/licenses") { into 'LICENSES' }
+    from("$projectDir/../docs") { include 'video-licenses.md'; rename { 'VIDEO-LICENSES.md' } }
     from("$deps/licenses") { into 'LICENSES' }
 }
 
