@@ -64,9 +64,9 @@ void pd_diatom_surface_clear(void);
 void pd_diatom_background(bool background);
 
 /* The app's window lost the focus or has it back. false: a running game's save
- * RAM, exit state and picture are written while it plays on, at most every 5 s
- * (sooner, and the request waits until then or until the focus is back); one
- * paused in the menu is saved as pd_diatom_background does. */
+ * RAM, exit state and picture are written while it plays on, once, 5 s after
+ * the last such save at the earliest; one paused in the menu is saved as
+ * pd_diatom_background does. */
 void pd_diatom_focus(bool focus);
 
 #ifdef __cplusplus
