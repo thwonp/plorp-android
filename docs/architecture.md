@@ -52,6 +52,14 @@ reads its status file, as on Linux (`pd_video_*` in `pd_bridge.h`).
 - Screen: a layer over the menus and the game's (`VideoLink`).
 - Hidden, or plorp in the background: paused, and it stays so. The same when
   another app takes the audio focus or the headset is pulled.
+- Menu held, three fingers or a pinch: the launcher's own screen over the paused
+  video (`plat_run_video`). Its first frame lowers the player's surface; a black
+  one lies under a video, for the gap between two plays.
+- One finger goes to the player as `pointer` in `video.shm`: 0 once a second
+  finger comes, so that a gesture is not also a tap.
+- Downloads are a thread of the launcher and a `curl`. Behind Home they go on
+  until Android freezes or ends plorp; a journal beside the part
+  (`Videos/.parts/*.idx`) says which bytes count, and the next start goes on there.
 - plorp dies: the player writes its place and ends. The player dies: the
   launcher gets -1 and the place in the status file.
 
