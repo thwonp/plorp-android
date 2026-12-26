@@ -17,13 +17,18 @@ import android.net.Uri;
 import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Environment;
+import android.os.SystemClock;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.provider.Settings;
 import android.util.Log;
+import android.view.InputDevice;
+import android.view.MotionEvent;
 import android.view.WindowManager;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 
 /** The Java half of native/include/pd_bridge.h. Called from any thread. */
 final class Bridge {
@@ -63,8 +68,30 @@ final class Bridge {
         charging = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0;
     }
 
+    private static final String MODEL = Build.MODEL.replace('_', ' ');
+    /** Anbernic's own Android on it. No sticks, but its pad declares two; a side key that sends F10. */
+    static final boolean ROTATE = MODEL.equals("RG Rotate");
+    private static final boolean ONE35 = MODEL.equals("MagicX One 35");
+
     /** Handhelds whose pad says B for the button labelled A. */
-    static boolean faceSwapDefault() { return Build.MODEL.replace('_', ' ').equals("MagicX One 35"); }
+    static boolean faceSwapDefault() { return ONE35; }
+    static boolean menuHoldIsHome() { return ROTATE || ONE35; }
+
+    static boolean hasSticks() {
+        for (int id : InputDevice.getDeviceIds()) {
+            InputDevice d = InputDevice.getDevice(id);
+            if (d == null || ROTATE && !d.isExternal()) continue;
+            if (d.getMotionRange(MotionEvent.AXIS_X, InputDevice.SOURCE_JOYSTICK) != null) return true;
+        }
+        return false;
+    }
+
+    /** toggle, next or prev, as a headset's button: musec.c's headset_keys reads it. */
+    static void museKey(String act) {
+        try { AppsList.write(new File(Paths.FILES, "run/tortos_btkey"), (act + " " + SystemClock.uptimeMillis() + "\n").getBytes(StandardCharsets.UTF_8)); }
+        catch (IOException e) { Log.w(TAG, "muse key", e); }
+    }
+
     static volatile boolean faceSwap = faceSwapDefault();
     static void setFaceSwap(boolean on) { faceSwap = on; }
     static void gameShow(boolean on) { act.link.show(on); }

@@ -43,6 +43,13 @@ int  pd_touch_fd(void);
 bool pd_face_swap_default(void);
 void pd_face_swap(bool on);
 
+/* A pad there has a stick: it declares one, and is not the built-in pad of a
+ * handheld known to declare sticks it does not have. */
+bool pd_has_sticks(void);
+/* A handheld whose Menu button is Android's Back and, held, its Home: no app
+ * sees the hold. Start, then Select, held is the way there. */
+bool pd_menu_hold_is_home(void);
+
 /* When the finger event being given to SDL happened, ms; on that thread only. */
 unsigned pd_touch_time(void);
 

@@ -144,6 +144,7 @@ public class MainActivity extends SDLActivity {
         // Android may kill us any time from here on: diatom pauses and saves.
         if (link != null) link.background(true);
         stopped = true;
+        mMenuDown = false;
         super.onStop();
     }
 
@@ -157,6 +158,8 @@ public class MainActivity extends SDLActivity {
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         if (!i.hasCategory(Intent.CATEGORY_HOME)) return;
+        // Home out of a Menu button still held (Bridge.menuHoldIsHome), with us the home app: the hold goes on, as Menu's.
+        if (mMenuDown) return;
         if (stopped) Bridge.homePressed(2);
         else if (Bridge.nativeGameFocus()) menuTap();
         else Bridge.homePressed(1);
@@ -233,6 +236,10 @@ public class MainActivity extends SDLActivity {
         int k = e.getKeyCode();
         boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
         if (mBrokenLibraries) return super.dispatchKeyEvent(e);
+        if (k == KeyEvent.KEYCODE_F10 && Bridge.ROTATE && (e.getDevice() == null || !e.getDevice().isExternal())) {
+            if (e.getRepeatCount() == 0) sideKey(down, e.isCanceled());
+            return true;
+        }
         if (mediaKey(k)) { getSystemService(AudioManager.class).dispatchMediaKeyEvent(e); return true; }
         if (down) link.keyTime = e.getEventTime();
         if (k == KeyEvent.KEYCODE_BACK && (mNavBack || (e.getFlags() & KeyEvent.FLAG_VIRTUAL_HARD_KEY) != 0 && !Bridge.nativeGameFocus())) {
@@ -255,6 +262,25 @@ public class MainActivity extends SDLActivity {
 
     private boolean mNavBack;      // it went down as the shelf's, so it comes up there too
 
+    /** The Rotate's side key is Muse+'s, as on plorpOS (platform_rotate.c): a tap plays or pauses, held it goes back a
+     *  track, two taps skip one. A tap waits to see whether a second one comes. */
+    private static final int SIDE_HOLD = 500, SIDE_DOUBLE = 250;
+    private final Handler mSideKey = new Handler(Looper.getMainLooper());
+    private boolean mSideDown, mSideTapped;
+
+    private void sideKey(boolean down, boolean canceled) {
+        boolean tap = !down && mSideDown && !canceled;
+        mSideKey.removeCallbacksAndMessages(null);
+        mSideDown = down;
+        if (down) mSideKey.postDelayed(() -> { mSideDown = mSideTapped = false; Bridge.museKey("prev"); }, SIDE_HOLD);
+        else if (!tap) mSideTapped = false;
+        else if (mSideTapped) { mSideTapped = false; Bridge.museKey("next"); }
+        else {
+            mSideTapped = true;
+            mSideKey.postDelayed(() -> { mSideTapped = false; Bridge.museKey("toggle"); }, SIDE_DOUBLE);
+        }
+    }
+
     /** For the media session (Muse, or whatever plays): SDL would swallow them. */
     private static boolean mediaKey(int k) {
         switch (k) {
@@ -271,7 +297,10 @@ public class MainActivity extends SDLActivity {
     }
 
     /** Back and Guide are MENU to a game and AC_BACK to SDL (which would hold a Guide release back for 250 ms). */
+    private boolean mMenuDown;
+
     private void back(boolean down) {
+        mMenuDown = down;
         Bridge.nativeKey(KeyEvent.KEYCODE_BACK, down);
         if (down) onNativeKeyDown(KeyEvent.KEYCODE_BACK); else onNativeKeyUp(KeyEvent.KEYCODE_BACK);
     }

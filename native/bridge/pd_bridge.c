@@ -301,6 +301,8 @@ void pd_volume_set(int level)    { CALLV("volumeSet", "(I)V", (jint)level); }
 int  pd_brightness_get(void)     { CALL(jint, -1, Int, "brightness", "()I"); }
 void pd_brightness_set(int p)    { CALLV("brightnessSet", "(I)V", (jint)p); }
 bool pd_face_swap_default(void)  { CALL(jboolean, false, Boolean, "faceSwapDefault", "()Z"); }
+bool pd_has_sticks(void)         { CALL(jboolean, false, Boolean, "hasSticks", "()Z"); }
+bool pd_menu_hold_is_home(void)  { CALL(jboolean, false, Boolean, "menuHoldIsHome", "()Z"); }
 void pd_face_swap(bool on)       { CALLV("setFaceSwap", "(Z)V", (jboolean)on); }
 void pd_keep_screen_on(bool on)  { CALLV("keepScreenOn", "(Z)V", (jboolean)on); }
 void pd_rumble(unsigned s, unsigned ms) { CALLV("rumble", "(II)V", (jint)s, (jint)ms); }
