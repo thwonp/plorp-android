@@ -1,7 +1,8 @@
 /* SPDX-License-Identifier: MIT */
 /* The input page: PD_FILES/run/input.shm, one struct pd_input, mapped
  * MAP_SHARED by the main process (the only writer) and by :game (diatom's
- * port, the only reader). docs/architecture.md, "Input".
+ * port, the only reader). run/video.shm is another such page, for :video.
+ * docs/architecture.md, "Input".
  *
  * Writer: map with pd_input_open(path, true), store the changed fields, then
  * bump seq (pd_input_commit). `buttons` are DIATOM_BTN_* bits

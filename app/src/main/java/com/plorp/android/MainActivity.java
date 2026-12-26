@@ -46,6 +46,7 @@ public class MainActivity extends SDLActivity {
     private static MainActivity live;
 
     GameLink link;
+    VideoLink video;
     private boolean stopped;
 
     @Override protected String[] getLibraries() {
@@ -63,11 +64,13 @@ public class MainActivity extends SDLActivity {
         live = this;
         env();
         link = new GameLink(this);
+        video = new VideoLink(this);
         super.onCreate(b);
         if (mBrokenLibraries) return;
         Bridge.nativeLogTo(Paths.USERDATA + "/logs/launcher.log", Paths.BUILD);
         Log.i(TAG, Paths.BUILD);
-        Bridge.nativeInputOpen(Paths.FILES + "/run/input.shm");
+        Bridge.nativeInputOpen(Paths.FILES + "/run/input.shm", false);
+        Bridge.nativeInputOpen(Paths.FILES + "/run/video.shm", true);
         Bridge.init(this);
         // A pad that goes away with its stick held sends no centred position.
         getSystemService(InputManager.class).registerInputDeviceListener(new InputManager.InputDeviceListener() {
@@ -137,12 +140,12 @@ public class MainActivity extends SDLActivity {
 
     @Override protected void onStart() {
         super.onStart();
-        if (link != null) link.background(false);
+        if (link != null) { link.background(false); video.background(false); }
     }
 
     @Override protected void onStop() {
         // Android may kill us any time from here on: diatom pauses and saves.
-        if (link != null) link.background(true);
+        if (link != null) { link.background(true); video.background(true); }
         stopped = true;
         super.onStop();
     }
@@ -168,7 +171,7 @@ public class MainActivity extends SDLActivity {
         SDLSurface s = super.createSDLSurface(c);
         s.getHolder().addCallback(new SurfaceHolder.Callback() {
             @Override public void surfaceCreated(SurfaceHolder h) {}
-            @Override public void surfaceChanged(SurfaceHolder h, int f, int w, int hgt) { link.attach(s, w, hgt); sideEdges(w, hgt); }
+            @Override public void surfaceChanged(SurfaceHolder h, int f, int w, int hgt) { link.attach(s, w, hgt); video.attach(s, w, hgt); sideEdges(w, hgt); }
             @Override public void surfaceDestroyed(SurfaceHolder h) {}
         });
         return s;
@@ -244,6 +247,7 @@ public class MainActivity extends SDLActivity {
         }
         if (k == KeyEvent.KEYCODE_BACK || k == KeyEvent.KEYCODE_BUTTON_MODE) { if (e.getRepeatCount() == 0) back(down); return true; }
         if (e.getRepeatCount() == 0) Bridge.nativeKey(k, down);
+        if (down && Bridge.nativeVideoFocus() && Bridge.debugSwitch("video")) return true;    // VideoTest: no launcher waits for the player
         boolean pad = KeyEvent.isGamepadButton(k) || (k >= KeyEvent.KEYCODE_DPAD_UP && k <= KeyEvent.KEYCODE_DPAD_RIGHT);
         if (pad && !SDLControllerManager.isDeviceSDLJoystick(e.getDeviceId())) {
             // From something that is no pad to SDL (adb's `input`): give it to the pad.

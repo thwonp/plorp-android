@@ -33,7 +33,7 @@ final class Bridge {
     private static volatile int battery = -1, home;
     private static volatile boolean charging;
 
-    static native void nativeInputOpen(String path);
+    static native void nativeInputOpen(String path, boolean video);
     static native boolean nativeKey(int code, boolean down);
     static native void nativeAxes(float lx, float ly, float rx, float ry, float hx, float hy, float lt, float rt);
     static native void nativePointer(boolean down, float x, float y);
@@ -43,6 +43,8 @@ final class Bridge {
     static native void nativeFinger(int what, int id, float x, float y, float side);
     static native void nativeRelease();
     static native boolean nativeGameFocus();
+    static native boolean nativeVideoFocus();
+    static native void nativeVideoFocusSet(boolean on);
     static native void nativeLogTo(String path, String line);
 
     static void init(MainActivity a) {
@@ -71,6 +73,12 @@ final class Bridge {
     static boolean gameServiceStart() { return act.link.start(); }
 
     static boolean gameServiceUp() { return act.link.up(); }
+
+    static boolean videoStart(String session) { return act.video.start(session); }
+    static int videoPoll() { return act.video.poll(); }
+    static void videoStop() { act.video.stop(); }
+    static void videoShow(boolean on) { act.video.show(on); }
+    static int videoCap(int i) { return VideoCaps.get(i); }
 
     /** Test switches of a debug build: an empty file PD_FILES/run/debug-NAME. */
     static boolean debugSwitch(String name) {

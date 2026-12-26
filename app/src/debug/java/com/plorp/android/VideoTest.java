@@ -1,0 +1,63 @@
+package com.plorp.android;
+
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+import android.os.SystemClock;
+import android.util.Log;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+
+/** Plays a video without the launcher's screens, in a debug build, with plorp in front:
+ *    am broadcast -n com.plorp.android/.VideoTest -a start --es session 'url=/sdcard/a.mkv|title=A|start_ms=0'
+ *    am broadcast -n com.plorp.android/.VideoTest -a stop | show | hide
+ *  The session's lines (src/video/session.h) are parted by "|"; `status` is added. logcat -s VideoTest. */
+public class VideoTest extends BroadcastReceiver {
+    private static final String TAG = "VideoTest", RUN = Paths.FILES + "/run/";
+
+    @Override public void onReceive(Context c, Intent i) {
+        String a = String.valueOf(i.getAction());
+        switch (a) {
+            case "start": start(i.getStringExtra("session")); break;
+            case "stop":  Bridge.videoStop(); break;
+            case "show":  Bridge.videoShow(true); break;
+            case "hide":  Bridge.videoShow(false); break;
+            default:      Log.w(TAG, "what is " + a);
+        }
+    }
+
+    private static void write(String name, String text) {
+        try { Files.write(new File(RUN + name).toPath(), text.getBytes(StandardCharsets.UTF_8)); }
+        catch (IOException e) { Log.e(TAG, name, e); }
+    }
+
+    private static String status() {
+        try { return new String(Files.readAllBytes(new File(RUN + "video-status").toPath()), StandardCharsets.UTF_8).replace('\n', ' '); }
+        catch (IOException e) { return "no status"; }
+    }
+
+    private static void start(String session) {
+        write("video-session", session.replace('|', '\n') + "\nca=" + Paths.RES + "/cacert.pem\nstatus=" + RUN + "video-status\n");
+        new File(RUN + "video-status").delete();
+        write("debug-video", "");                  // MainActivity: the keys are the player's alone
+        long t0 = SystemClock.elapsedRealtime();
+        if (!Bridge.videoStart(RUN + "video-session")) { Log.w(TAG, "not started"); return; }
+        Bridge.videoShow(true);
+        new Thread(() -> {
+            String was = "";
+            int rc;
+            while ((rc = Bridge.videoPoll()) == VideoLink.ON) {
+                String s = status(), state = s.split(" ")[0];
+                if (!state.equals(was)) Log.i(TAG, (SystemClock.elapsedRealtime() - t0) + " ms: " + s);
+                was = state;
+                SystemClock.sleep(50);
+            }
+            Log.i(TAG, (SystemClock.elapsedRealtime() - t0) + " ms: over, rc " + rc + ": " + status());
+            Bridge.videoShow(false);
+            new File(RUN + "debug-video").delete();
+        }, TAG).start();
+    }
+}

@@ -99,7 +99,7 @@ static bool call_str(const char *name, const char *arg)
 
 /* ---- input page ---------------------------------------------------------- */
 
-static struct pd_input *in;
+static struct pd_input *in, *vin;      /* the game's page, the video player's */
 static uint32_t keys, hat, trig;       /* DIATOM_BTN_* bits by where they came from */
 static bool chord;                     /* Start held, then Select: MENU */
 
@@ -107,9 +107,9 @@ static void buttons_write(void)
 {
 	uint32_t b = keys | hat | trig;
 
-	if (!in) return;
 	if (chord) b |= DIATOM_BIT(DIATOM_BTN_MENU);
-	if (atomic_load(&in->buttons) != b) pd_input_buttons(in, b);
+	if (in && atomic_load(&in->buttons) != b) pd_input_buttons(in, b);
+	if (vin && atomic_load(&vin->buttons) != b) pd_input_buttons(vin, b);
 }
 
 static int key_bit(int k)
@@ -137,12 +137,13 @@ static int key_bit(int k)
 	return -1;
 }
 
-JNIEXPORT void JNICALL Java_com_plorp_android_Bridge_nativeInputOpen(JNIEnv *e, jclass c, jstring path)
+JNIEXPORT void JNICALL Java_com_plorp_android_Bridge_nativeInputOpen(JNIEnv *e, jclass c, jstring path, jboolean video)
 {
 	const char *p = (*e)->GetStringUTFChars(e, path, NULL);
+	struct pd_input **to = video ? &vin : &in;
 
 	(void)c;
-	if (!in && p && !(in = pd_input_open(p, true))) LOGE("no input page at %s", p);
+	if (!*to && p && !(*to = pd_input_open(p, true))) LOGE("no input page at %s", p);
 	if (p) (*e)->ReleaseStringUTFChars(e, path, p);
 }
 
@@ -171,7 +172,8 @@ JNIEXPORT void JNICALL Java_com_plorp_android_Bridge_nativeAxes(JNIEnv *e, jclas
 	hat = (hx < -.5f ? DIATOM_BIT(DIATOM_BTN_LEFT) : 0) | (hx > .5f ? DIATOM_BIT(DIATOM_BTN_RIGHT) : 0) |
 	      (hy < -.5f ? DIATOM_BIT(DIATOM_BTN_UP) : 0)   | (hy > .5f ? DIATOM_BIT(DIATOM_BTN_DOWN) : 0);
 	trig = (lt > .4f ? DIATOM_BIT(DIATOM_BTN_L2) : 0) | (rt > .4f ? DIATOM_BIT(DIATOM_BTN_R2) : 0);
-	if (!in) return;
+	if (vin) { atomic_store(&vin->lx, ax(lx)); atomic_store(&vin->ly, ax(ly)); pd_input_commit(vin); }
+	if (!in) { buttons_write(); return; }
 	atomic_store(&in->lx, ax(lx)); atomic_store(&in->ly, ax(ly));
 	atomic_store(&in->rx, ax(rx)); atomic_store(&in->ry, ax(ry));
 	pd_input_commit(in);
@@ -229,7 +231,8 @@ JNIEXPORT void JNICALL Java_com_plorp_android_Bridge_nativeRelease(JNIEnv *e, jc
 	(void)e; (void)c;
 	keys = hat = trig = 0;
 	chord = false;
-	if (!in) return;
+	if (vin) { atomic_store(&vin->lx, 0); atomic_store(&vin->ly, 0); }
+	if (!in) { buttons_write(); return; }
 	atomic_store(&in->lx, 0); atomic_store(&in->ly, 0);
 	atomic_store(&in->rx, 0); atomic_store(&in->ry, 0);
 	atomic_store(&in->pointer, 0);
@@ -241,6 +244,21 @@ JNIEXPORT jboolean JNICALL Java_com_plorp_android_Bridge_nativeGameFocus(JNIEnv 
 {
 	(void)e; (void)c;
 	return in && atomic_load(&in->focus) ? JNI_TRUE : JNI_FALSE;
+}
+
+JNIEXPORT jboolean JNICALL Java_com_plorp_android_Bridge_nativeVideoFocus(JNIEnv *e, jclass c)
+{
+	(void)e; (void)c;
+	return vin && atomic_load(&vin->focus) ? JNI_TRUE : JNI_FALSE;
+}
+
+/* The Java side's, for a player that ended by itself. */
+JNIEXPORT void JNICALL Java_com_plorp_android_Bridge_nativeVideoFocusSet(JNIEnv *e, jclass c, jboolean on)
+{
+	(void)e; (void)c;
+	if (!vin) return;
+	atomic_store(&vin->focus, on);
+	pd_input_commit(vin);
 }
 
 /* stdout and stderr of the main process to a file, truncated, `line` first. */
@@ -278,6 +296,39 @@ void pd_game_show(bool on)
 	 * before it (the shelf) flashes. */
 	if (eglGetCurrentContext() != EGL_NO_CONTEXT) glFinish();
 	game_show(false);
+}
+
+void pd_video_show(bool on)
+{
+	if (!on && eglGetCurrentContext() != EGL_NO_CONTEXT) glFinish();   /* as pd_game_show */
+	CALLV("videoShow", "(Z)V", (jboolean)on);
+}
+bool pd_video_start(const char *session) { return call_str("videoStart", session); }
+void pd_video_stop(void)         { CALLV("videoStop", "()V"); }
+static int video_poll(void)      { CALL(jint, 1000, Int, "videoPoll", "()I"); }
+pd_video_state pd_video_poll(int *rc)
+{
+	int r = video_poll();              /* Bridge.videoPoll: 1000 none, 1001 on, or the exit status */
+
+	if (r == 1000) return PD_VIDEO_NONE;
+	if (r == 1001) return PD_VIDEO_ON;
+	if (rc) *rc = r;
+	return PD_VIDEO_OVER;
+}
+static int video_cap(int i)      { CALL(jint, 0, Int, "videoCap", "(I)I", (jint)i); }
+static pd_video_caps video_caps;
+static void video_caps_ask(void)
+{
+	int *v = (int *)&video_caps;
+
+	for (int i = 0; i < (int)(sizeof video_caps / sizeof *v); i++) v[i] = video_cap(i);
+}
+const pd_video_caps *pd_video_caps_get(void)
+{
+	static pthread_once_t once = PTHREAD_ONCE_INIT;
+
+	pthread_once(&once, video_caps_ask);
+	return &video_caps;
 }
 
 bool pd_game_service_start(void) { CALL(jboolean, false, Boolean, "gameServiceStart", "()Z"); }
