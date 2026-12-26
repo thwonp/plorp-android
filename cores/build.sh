@@ -84,8 +84,6 @@ r_yabanjin() { # upstream's ARC-S make target (its ARM64 recompilers), for any A
 }
 r_flycastrophe() {
 	ap "$P"/flycastrophe-one-port.patch; ap "$P"/flycastrophe-cache-userdata.patch
-	# the version string plorpOS's build writes (it has no git): the same core names itself the same, so states move over
-	sed -i "s/v0.0.0-0-g000000000/v0.4.0-g${PIN8:0:7}/; s/\"000000000\"/\"${PIN8:0:7}\"/" CMakeLists.txt
 	CF="-mcpu=cortex-a53"; cm . out -DLIBRETRO=ON -DFLYCASTROPHE=ON -DUSE_GLES=ON -DUSE_VULKAN=OFF -DUSE_OPENMP=OFF -DUSE_HOST_LIBZIP=ON
 	ninja_ out flycast_libretro; SO=out/flycastrophe_libretro.so
 }
