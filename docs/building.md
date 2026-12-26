@@ -12,9 +12,16 @@ source tree under `~/plorp/work` and your device lease.
     PD_WHO=me tools/install.sh one35                        # takes the lease, keeps app data
     PD_WHO=me tools/push-cores.sh one35                     # cores of the `cores` tree, for tests
 
+Cores are built apart from the APK, in the host tree `cores`:
+
+    PD_WHO=cores tools/desk.sh sync
+    PD_WHO=cores tools/desk.sh sh 'cores/build.sh fceumm'   # ids: cores/cores.tsv
+
 - `tools/build-deps.sh` pins every version and checksum. FFmpeg is LGPL 3 and a
   separate shared library, Mbed TLS is inside it and inside curl. The video
-  player's `libmpv.so` (LGPL 3) is one library with an FFmpeg of its own.
+  player's `libmpv.so` (LGPL 3) is one library with an FFmpeg of its own, patched by
+  `tools/ffmpeg-mediacodec.patch`; building it needs `python3` and `pkg-config`.
+  `tools/build-deps.sh video` rebuilds it alone.
 - `PD_STANDIN=main,diatom,muse` replaces libraries that do not compile at the
   moment with small ones from `native/standin`.
 - `tools/lab.env` holds the build host, the devices and the signing key's place:

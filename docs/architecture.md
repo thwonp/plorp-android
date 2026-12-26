@@ -11,7 +11,7 @@ frontend) are submodules in `external/`; this repo holds everything Android.
 | main | `MainActivity` (SDLActivity): the plorpOS launcher | `libmain.so` |
 | `:game` | `GameService`, a bound service: the resident diatom | `libdiatom.so` |
 | `:muse` | `MuseService`, a foreground media service: Muse | `libmuse.so` |
-| `:video` | `VideoService`, a bound service: plorpOS's video player | `libvideo.so`, `libmpv.so` |
+| `:video` | `VideoService`, a bound service, a new process for each play: plorpOS's video player | `libvideo.so`, `libmpv.so` |
 
 A crash in a core ends `:game` only. The launcher sees the socket close, as on Linux.
 
@@ -49,6 +49,10 @@ reads its status file, as on Linux (`pd_video_*` in `pd_bridge.h`).
 
 - Picture: MediaCodec to a GL texture without a copy, the CPU where the device
   has no decoder. Sound: AAudio.
+- The lists, menus, servers and downloads are plorpOS's own (`src/vid*.c`), in
+  the launcher. `vidcaps.c` asks Android's codec list what the device takes.
+- Muse has an FFmpeg of its own (shared libraries); the player's is another,
+  patched, inside `libmpv.so` ([video-licenses.md](video-licenses.md)).
 - Screen: a layer over the menus and the game's (`VideoLink`).
 - Hidden, or plorp in the background: paused, and it stays so. The same when
   another app takes the audio focus or the headset is pulled.
@@ -60,6 +64,7 @@ reads its status file, as on Linux (`pd_video_*` in `pd_bridge.h`).
 - Downloads are a thread of the launcher and a `curl`. Behind Home they go on
   until Android freezes or ends plorp; a journal beside the part
   (`Videos/.parts/*.idx`) says which bytes count, and the next start goes on there.
+  They leave 1 GB of the device's storage free.
 - plorp dies: the player writes its place and ends, by force after 3 s. The
   player dies: the launcher gets -1 and the place in the status file.
 - MediaCodec hangs (a damaged place on the T618), and mpv and every button with
@@ -73,7 +78,7 @@ reads its status file, as on Linux (`pd_video_*` in `pd_bridge.h`).
 
 | What | Where |
 |---|---|
-| Card root (`Roms/`, `Bios/`, `Saves/`, `Music/`, ...) | `/storage/emulated/0/plorp` (needs All files access) |
+| Card root (`Roms/`, `Bios/`, `Saves/`, `Music/`, `Videos/`, ...) | `/storage/emulated/0/plorp` (needs All files access) |
 | Private root `PD_FILES` | `/data/data/com.plorp.android/files` |
 | Resources, unpacked from assets per version | `PD_FILES/res` |
 | Downloaded cores (mode 0444) | `PD_FILES/cores` |
