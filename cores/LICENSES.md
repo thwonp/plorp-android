@@ -21,10 +21,10 @@ Full texts: `GPL-2.0.txt`, `GPL-3.0.txt`, `MPL-2.0.txt` and `picodrive.txt` are 
 | fake08 | PICO-8 | MIT; parts under their own terms, see `LICENSE-fake08.md` | https://github.com/jtothebell/fake-08 | plorpOS: fake08-load, -states, -bound-lua, -stderr |
 | fbneo | Arcade, Neo Geo | FBNeo and MAME licenses, **non-commercial**, full text must go with it: `LICENSE-FBNeo.txt` | https://github.com/libretro/FBNeo | plorpOS: fbneo-rotate, fbneo-unloaded-port |
 | dsperate (DSperate 4.6.0) | Nintendo DS | GPL-3.0 | https://github.com/thwonp/dsperate-lr, https://github.com/beebono/DSperate | `cores/patches/dsperate-clang.patch` |
-| arq_n64 (arqN64 1.7) | Nintendo 64 | GPL-2.0-or-later; `LICENSE-arqn64.txt` | https://github.com/Arqulation/arqN64 | plorpOS: arqn64-powervr-draw-frag, arqulators-gl-compile-thread, arqn64-cache-userdata, arqn64-cache-write-early |
-| flycastrophe 0.4.0 | Dreamcast | GPL-2.0; `LICENSE-flycastrophe.txt` | https://github.com/Helaas/Flycastrophe | plorpOS: flycastrophe-one-port, flycastrophe-cache-userdata |
-| yabanjin 0.6.0 | Saturn | GPL-2.0-or-later; `LICENSE-yabanjin.txt` | https://github.com/PitiBatou/yabanjin | `-mcpu=cortex-a53` for its A55; default thread-local model |
-| ppsspp 2.0.1, ppsspp-assets | PSP | GPL-2.0-or-later; `LICENSE-ppsspp.txt` | https://github.com/hrydgard/ppsspp | plorpOS: ppsspp-context-destroy, ppsspp-paths, ppsspp-no-empty-dirs; `cores/patches/ppsspp-no-jni.patch` |
+| arq_n64 (arqN64 1.9.3) | Nintendo 64 | GPL-2.0-or-later; `LICENSE-arqn64.txt` | https://github.com/Arqulation/arqN64 | plorpOS: arqn64-powervr-draw-frag, arqulators-gl-compile-thread, arqn64-cache-userdata, arqn64-cache-write-early, arqn64-fill-below-scissor, arqn64-drawn-rows-kept, arqn64-fill-halves, arqn64-boot-blank, arqulators-gl-mali-g52-samplers |
+| flycastrophe 0.4.0 (9ad3d78) | Dreamcast | GPL-2.0; `LICENSE-flycastrophe.txt` | https://github.com/Helaas/Flycastrophe | plorpOS: flycastrophe-one-port, flycastrophe-cache-userdata; the version string, as plorpOS sets it |
+| yabanjin 0.7.0 | Saturn | GPL-2.0-or-later; `LICENSE-yabanjin.txt` | https://github.com/PitiBatou/yabanjin | `-mcpu=cortex-a53` for its A55; default thread-local model |
+| ppsspp 2.0.1, ppsspp-assets | PSP | GPL-2.0-or-later; `LICENSE-ppsspp.txt` | https://github.com/hrydgard/ppsspp | plorpOS: ppsspp-context-destroy, ppsspp-paths, ppsspp-no-empty-dirs, ppsspp-memory-when-booted; `cores/patches/ppsspp-no-jni.patch` |
 | pokedaisy_gbc, pokedaisy_gba, pokedaisy_ds | Game Boy, Color, Advance, DS (per game) | GPL-3.0, over arqGBA and its arqGB (GPL-2.0-or-later), parts of mGBA (MPL-2.0), DSperate (GPL-3.0) | https://gitlab.com/thwonp/pokedaisy-lr | `cores/patches/dsperate-clang.patch` (ds); Android's libz (gba) |
 
 Code bundled inside a core (zlib, libchdr, Zstandard, FFmpeg's decoders, mupen64plus-rsp-hle, paraLLEl-RDP parts and
