@@ -4,7 +4,7 @@
  * in its process. SDL's own headers, none of its library: a call the player
  * begins to make is a link error here.
  *
- * All of it runs on the player's thread but pd_sdl_window and pd_sdl_quit. */
+ * All of it runs on the player's thread but pd_sdl_window, pd_sdl_quit and pd_sdl_quit_asked. */
 #include <EGL/egl.h>
 #include <android/native_window.h>
 #include <dlfcn.h>
@@ -15,15 +15,19 @@
 #include <stdio.h>
 #include <string.h>
 #include <time.h>
+#include <unistd.h>
 
 #include <SDL.h>
 
+#include "video/player.h"
 #include "pd_sdl.h"
 
 static pthread_mutex_t mu = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t cv = PTHREAD_COND_INITIALIZER;
 static ANativeWindow *next, *win;      /* handed over; drawn to */
 static bool drop;                      /* win is to be let go */
+static time_t again;                   /* win took no picture: tried anew from then on */
+static bool bare;                      /* that worked: nothing is drawn on it yet */
 static int nw, nh;                     /* next's size */
 static bool over;                      /* the player draws no more */
 static atomic_bool quit;
@@ -62,6 +66,7 @@ void pd_sdl_window(ANativeWindow *w, int width, int height)
 }
 
 void pd_sdl_quit(void) { atomic_store(&quit, true); }
+bool pd_sdl_quit_asked(void) { return atomic_load(&quit); }
 
 void pd_sdl_frame_rate(double fps)
 {
@@ -77,11 +82,33 @@ void pd_sdl_frame_rate(double fps)
 
 /* ---- the window ---- */
 
-static void let_go(void)
+static time_t now_s(void)
+{
+	struct timespec t;
+
+	clock_gettime(CLOCK_MONOTONIC, &t);
+	return t.tv_sec;
+}
+
+static void surface_off(void)
 {
 	eglMakeCurrent(dpy, spare, spare, ctx);
 	if (surf != EGL_NO_SURFACE) eglDestroySurface(dpy, surf);
 	surf = EGL_NO_SURFACE;
+	again = now_s() + 1;
+}
+
+static bool surface_on(void)
+{
+	surf = eglCreateWindowSurface(dpy, cfg, win, NULL);
+	if (surf != EGL_NO_SURFACE && eglMakeCurrent(dpy, surf, surf, ctx)) return eglSwapInterval(dpy, 1), true;
+	surface_off();
+	return false;
+}
+
+static void let_go(void)
+{
+	surface_off();
 	if (win) ANativeWindow_release(win);
 	win = NULL;
 }
@@ -97,16 +124,10 @@ static void window_check(void)
 	if (next && ctx != EGL_NO_CONTEXT) {
 		win = next;
 		next = NULL;
-		surf = eglCreateWindowSurface(dpy, cfg, win, NULL);
-		if (surf == EGL_NO_SURFACE || !eglMakeCurrent(dpy, surf, surf, ctx)) {
-			fprintf(stderr, "video: no surface: 0x%x\n", eglGetError());
-			let_go();
-		} else {
-			eglSwapInterval(dpy, 1);
-			ww = nw;
-			wh = nh;
-		}
-	}
+		ww = nw;
+		wh = nh;
+		if (!surface_on()) fprintf(stderr, "video: no surface yet\n");
+	} else if (win && surf == EGL_NO_SURFACE && ctx != EGL_NO_CONTEXT && now_s() >= again) bare = surface_on();
 	pthread_mutex_unlock(&mu);
 }
 
@@ -123,7 +144,8 @@ int SDL_GetDesktopDisplayMode(int display, SDL_DisplayMode *m)
 
 	(void)display;
 	pthread_mutex_lock(&mu);
-	for (int i = 0; !next && i < 5; i++) wait_s(1);
+	/* Not while plorp is behind Home, where there is none to be had. */
+	for (int i = 0; !next && i < 5 && !atomic_load(&quit); i += !vp_held()) wait_s(1);
 	there = next != NULL;
 	*m = (SDL_DisplayMode){ .w = nw, .h = nh };
 	pthread_mutex_unlock(&mu);
@@ -190,10 +212,13 @@ void SDL_GL_GetDrawableSize(SDL_Window *w, int *x, int *y) { (void)w; *x = ww; *
 void SDL_GL_SwapWindow(SDL_Window *w)
 {
 	(void)w;
+#ifdef PD_DEBUG
+	while (access(PLAT_TMP "/debug-window", F_OK) == 0) usleep(10000);      /* VideoTest: as if MediaCodec kept a picture */
+#endif
 	if (surf == EGL_NO_SURFACE || eglSwapBuffers(dpy, surf)) return;
 	fprintf(stderr, "video: a picture was not taken: 0x%x\n", eglGetError());
 	pthread_mutex_lock(&mu);
-	let_go();                      /* the app sends another */
+	surface_off();
 	pthread_mutex_unlock(&mu);
 }
 
@@ -201,6 +226,7 @@ void SDL_GL_SwapWindow(SDL_Window *w)
 int SDL_PollEvent(SDL_Event *e)
 {
 	window_check();
+	if (bare) { bare = false; e->type = SDL_WINDOWEVENT; return 1; }
 	if (!atomic_exchange(&quit, false)) return 0;
 	e->type = SDL_QUIT;
 	return 1;
