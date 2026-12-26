@@ -30,8 +30,8 @@ bool pd_video_start(const char *session);      /* false: one is on, or over and 
 pd_video_state pd_video_poll(int *rc);
 void pd_video_stop(void);              /* as Quit in its menu; ended after 3 s in any case */
 void pd_video_show(bool on);
-bool pd_video_menu_held(void);
-bool pd_menu_pressed(void);              /* Menu went down since the last call, whoever has the pad */         /* Menu is down, and no other button */
+bool pd_video_menu_held(void);         /* Menu is down, and no other button */
+bool pd_menu_pressed(void);            /* Menu went down since the last call, whoever has the pad */
 bool pd_video_gone_back(bool swapped); /* B (swapped: A) was pressed since the start, with no player there yet to take it */
 /* What the hardware decodes, for vidcaps.c: the tallest picture at 30 and at 60
  * frames and the most kbit/s; 0 none. Asked of Android once. */
