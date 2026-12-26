@@ -41,7 +41,8 @@ struct pd_input {
 	PD_ATOMIC(uint32_t) seq;       /* bumped after each write */
 	PD_ATOMIC(uint32_t) buttons;   /* DIATOM_BTN_* bits */
 	PD_ATOMIC(int16_t) lx, ly, rx, ry;
-	PD_ATOMIC(uint32_t) pointer;   /* bit31 down, bits 16-30 x, 0-14 y; 15 bit, of the game surface */
+	PD_ATOMIC(uint32_t) pointer;   /* bit31 down, bits 16-30 x, 0-14 y; 15 bit, of the game surface.
+	                                * 0, for the player: up, and what it began is off */
 	PD_ATOMIC(uint32_t) focus;     /* 1 when the game owns input */
 	PD_ATOMIC(uint32_t) pressed;   /* every bit that went down since the port last looked: the
 	                                * writer ORs them in, the port takes them and clears them, so a

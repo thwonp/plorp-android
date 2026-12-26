@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 
 #include "abswap.h"
@@ -39,6 +40,14 @@ static sem_t done;
 
 /* ---- the pad: run/video.shm, written by pd_bridge.c ---- */
 
+static long long now_ms(void)
+{
+	struct timespec t;
+
+	clock_gettime(CLOCK_MONOTONIC, &t);
+	return t.tv_sec * 1000ll + t.tv_nsec / 1000000;
+}
+
 bool plat_pad_init(void) { return page != NULL; }
 void plat_input_flush(void) { if (page) atomic_store(&page->pressed, 0); }
 
@@ -47,8 +56,9 @@ void plat_pad_poll(in_state *st)
 	static const struct { int bit; in_button b; } map[] = {
 		{ DIATOM_BTN_LEFT, IN_LEFT }, { DIATOM_BTN_RIGHT, IN_RIGHT }, { DIATOM_BTN_UP, IN_UP }, { DIATOM_BTN_DOWN, IN_DOWN },
 		{ DIATOM_BTN_A, IN_ACCEPT }, { DIATOM_BTN_B, IN_BACK }, { DIATOM_BTN_X, IN_X }, { DIATOM_BTN_Y, IN_Y },
-		{ DIATOM_BTN_L1, IN_L1 }, { DIATOM_BTN_R1, IN_R1 }, { DIATOM_BTN_START, IN_START }, { DIATOM_BTN_MENU, IN_MENU },
+		{ DIATOM_BTN_L1, IN_L1 }, { DIATOM_BTN_R1, IN_R1 }, { DIATOM_BTN_START, IN_START },
 	};
+	static struct { bool down, spent; long long since; } menu;
 	static bool stick[4];                  /* half travel presses, a third lets go */
 	static bool stale = true;              /* held since before it had the pad: not for it */
 	uint32_t now, taps;
@@ -58,6 +68,7 @@ void plat_pad_poll(in_state *st)
 	if (!page || !atomic_load(&page->focus)) {
 		memset(st->down, 0, sizeof st->down);
 		memset(stick, 0, sizeof stick);
+		menu.down = false;
 		stale = true;
 		return;
 	}
@@ -80,6 +91,26 @@ void plat_pad_poll(in_state *st)
 		if ((d || tap) && !st->down[b]) st->pressed[b] = true;
 		st->down[b] = d;
 	}
+	/* Menu as in menu_filter: on its way up, and not when it was held (the
+	 * launcher's switcher, plat_run_video) or another button went with it. */
+	{
+		bool d = now & DIATOM_BIT(DIATOM_BTN_MENU), tap = taps & DIATOM_BIT(DIATOM_BTN_MENU);
+		uint32_t others = now & ~(DIATOM_BIT(DIATOM_BTN_MENU) | DIATOM_BIT(DIATOM_BTN_START) | DIATOM_BIT(DIATOM_BTN_SELECT));
+
+		if (d && !menu.down) { menu.since = now_ms(); menu.spent = false; }
+		if (d && others) menu.spent = true;
+		if (!d && (menu.down ? !menu.spent && now_ms() - menu.since < SWITCHER_HOLD_MS : tap)) st->pressed[IN_MENU] = true;
+		menu.down = d;
+	}
+}
+
+int vp_pointer(float *x, float *y)
+{
+	uint32_t p = page && atomic_load(&page->focus) ? atomic_load(&page->pointer) : 0;
+
+	*x = (float)(p >> 16 & 0x7fff) / 0x7fff;
+	*y = (float)(p & 0x7fff) / 0x7fff;
+	return p & 0x80000000u ? 1 : p ? 0 : -1;
 }
 
 /* ---- the sound: Android's audio focus, and headsets that go ---- */

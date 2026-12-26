@@ -30,6 +30,7 @@ bool pd_video_start(const char *session);      /* false: one is on, or over and 
 pd_video_state pd_video_poll(int *rc);
 void pd_video_stop(void);              /* as Quit in its menu; ended after 3 s in any case */
 void pd_video_show(bool on);
+bool pd_video_menu_held(void);         /* Menu is down, and no other button */
 /* What the hardware decodes, for vidcaps.c: the tallest picture at 30 and at 60
  * frames and the most kbit/s; 0 none. Asked of Android once. */
 typedef struct { int h, h60, kbps; } pd_video_codec;

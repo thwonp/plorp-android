@@ -185,12 +185,17 @@ JNIEXPORT void JNICALL Java_com_plorp_android_Bridge_nativePointer(JNIEnv *e, jc
 	int xi = x <= 0 ? 0 : x >= 1 ? 0x7fff : (int)(x * 0x7fff), yi = y <= 0 ? 0 : y >= 1 ? 0x7fff : (int)(y * 0x7fff);
 
 	(void)e; (void)c;
+	if (vin && (!down || atomic_load(&vin->focus))) {
+		atomic_store(&vin->pointer, PD_POINTER(down, xi, yi));
+		pd_input_commit(vin);
+		if (down) return;
+	}
 	if (!in) return;
 	atomic_store(&in->pointer, PD_POINTER(down, xi, yi));
 	pd_input_commit(in);
 }
 
-/* The fingers over a game. */
+/* The fingers over a game or a video. */
 static _Atomic int touch_got, touch_efd = -1;
 
 int pd_touch_fd(void)
@@ -231,7 +236,7 @@ JNIEXPORT void JNICALL Java_com_plorp_android_Bridge_nativeRelease(JNIEnv *e, jc
 	(void)e; (void)c;
 	keys = hat = trig = 0;
 	chord = false;
-	if (vin) { atomic_store(&vin->lx, 0); atomic_store(&vin->ly, 0); }
+	if (vin) { atomic_store(&vin->lx, 0); atomic_store(&vin->ly, 0); atomic_store(&vin->pointer, 0); }
 	if (!in) { buttons_write(); return; }
 	atomic_store(&in->lx, 0); atomic_store(&in->ly, 0);
 	atomic_store(&in->rx, 0); atomic_store(&in->ry, 0);
@@ -304,6 +309,13 @@ void pd_video_show(bool on)
 	CALLV("videoShow", "(Z)V", (jboolean)on);
 }
 bool pd_video_start(const char *session) { return call_str("videoStart", session); }
+bool pd_video_menu_held(void)
+{
+	uint32_t b = vin ? atomic_load(&vin->buttons) : 0;
+
+	if (chord) b &= ~(DIATOM_BIT(DIATOM_BTN_START) | DIATOM_BIT(DIATOM_BTN_SELECT));
+	return b == DIATOM_BIT(DIATOM_BTN_MENU);
+}
 void pd_video_stop(void)         { CALLV("videoStop", "()V"); }
 static int video_poll(void)      { CALL(jint, 1000, Int, "videoPoll", "()I"); }
 pd_video_state pd_video_poll(int *rc)
