@@ -2,6 +2,7 @@ package com.plorp.android;
 
 import android.app.ActivityManager;
 import android.content.ContentProvider;
+import android.content.ContentProviderClient;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
@@ -10,15 +11,19 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.RemoteException;
 import android.util.Log;
 
-/** A second way to start the :game and :muse processes. The MagicX One35
+import java.util.function.BooleanSupplier;
+
+/** A second way to start the :game, :muse and :video processes. The MagicX One35
  *  (MediaTek, Android 12) starts no service process of an app that was force-
  *  stopped, although the app runs again: bindService and startService say yes and
  *  nothing follows, until the next install. A provider's process it does start,
  *  and a process that is up gets its waiting services. */
 public abstract class Wake extends ContentProvider {
     public static class Game extends Wake {}
+    public static class Video extends Wake {}
     public static class Muse extends Wake {
         /** Also from inside the process: a start that got lost altogether is made again. */
         @Override public Bundle call(String m, String a, Bundle b) {
@@ -30,14 +35,19 @@ public abstract class Wake extends ContentProvider {
 
     private static final int AFTER_MS = 300;      // a normal start takes about 100; asking for nothing does no harm
 
-    /** Call after a bind or start of a service in process `name` ("game" or "muse"). */
-    static void watch(Context c, String name) {
+    /** Call after a bind or start of a service in process `name` ("game", "muse", "video"). */
+    static void watch(Context c, String name) { watch(c, name, () -> true); }
+
+    /** `wanted`: not, once what it was to do is over already. */
+    static void watch(Context c, String name, BooleanSupplier wanted) {
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
-            if (up(c, name)) return;
+            if (!wanted.getAsBoolean() || up(c, name)) return;
             Log.w("plorp", ":" + name + " is not up after " + AFTER_MS + " ms; starting it through its provider");
             new Thread(() -> {
-                try { c.getContentResolver().call(Uri.parse("content://com.plorp.android." + name), "wake", null, null); }
-                catch (RuntimeException e) { Log.w("plorp", "wake " + name, e); }
+                // Unstable: with the usual kind Android ends this process too when that one dies soon after.
+                try (ContentProviderClient p = c.getContentResolver().acquireUnstableContentProviderClient("com.plorp.android." + name)) {
+                    if (p != null) p.call("wake", null, null);
+                } catch (RemoteException | RuntimeException e) { Log.w("plorp", "wake " + name, e); }
                 Log.w("plorp", ":" + name + (up(c, name) ? " is up now" : " is still not up"));
             }, "wake " + name).start();
         }, AFTER_MS);

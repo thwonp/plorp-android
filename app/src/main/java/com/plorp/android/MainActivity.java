@@ -46,6 +46,7 @@ public class MainActivity extends SDLActivity {
     private static MainActivity live;
 
     GameLink link;
+    VideoLink video;
     private boolean stopped;
 
     @Override protected String[] getLibraries() {
@@ -63,11 +64,13 @@ public class MainActivity extends SDLActivity {
         live = this;
         env();
         link = new GameLink(this);
+        video = new VideoLink(this);
         super.onCreate(b);
         if (mBrokenLibraries) return;
         Bridge.nativeLogTo(Paths.USERDATA + "/logs/launcher.log", Paths.BUILD);
         Log.i(TAG, Paths.BUILD);
-        Bridge.nativeInputOpen(Paths.FILES + "/run/input.shm");
+        Bridge.nativeInputOpen(Paths.FILES + "/run/input.shm", false);
+        Bridge.nativeInputOpen(Paths.FILES + "/run/video.shm", true);
         Bridge.init(this);
         // A pad that goes away with its stick held sends no centred position.
         getSystemService(InputManager.class).registerInputDeviceListener(new InputManager.InputDeviceListener() {
@@ -137,12 +140,12 @@ public class MainActivity extends SDLActivity {
 
     @Override protected void onStart() {
         super.onStart();
-        if (link != null) link.background(false);
+        if (link != null) { link.background(false); video.background(false); }
     }
 
     @Override protected void onStop() {
         // Android may kill us any time from here on: diatom pauses and saves.
-        if (link != null) link.background(true);
+        if (link != null) { link.background(true); video.background(true); }
         stopped = true;
         mMenuDown = false;
         super.onStop();
@@ -161,7 +164,7 @@ public class MainActivity extends SDLActivity {
         // Home out of a Menu button still held (Bridge.menuHoldIsHome), with us the home app: the hold goes on, as Menu's.
         if (mMenuDown) return;
         if (stopped) Bridge.homePressed(2);
-        else if (Bridge.nativeGameFocus()) menuTap();
+        else if (below()) menuTap();
         else Bridge.homePressed(1);
     }
 
@@ -171,7 +174,7 @@ public class MainActivity extends SDLActivity {
         SDLSurface s = super.createSDLSurface(c);
         s.getHolder().addCallback(new SurfaceHolder.Callback() {
             @Override public void surfaceCreated(SurfaceHolder h) {}
-            @Override public void surfaceChanged(SurfaceHolder h, int f, int w, int hgt) { link.attach(s, w, hgt); sideEdges(w, hgt); }
+            @Override public void surfaceChanged(SurfaceHolder h, int f, int w, int hgt) { link.attach(s, w, hgt); video.attach(s, w, hgt); sideEdges(w, hgt); }
             @Override public void surfaceDestroyed(SurfaceHolder h) {}
         });
         return s;
@@ -242,8 +245,8 @@ public class MainActivity extends SDLActivity {
         }
         if (mediaKey(k)) { getSystemService(AudioManager.class).dispatchMediaKeyEvent(e); return true; }
         if (down) link.keyTime = e.getEventTime();
-        if (k == KeyEvent.KEYCODE_BACK && (mNavBack || (e.getFlags() & KeyEvent.FLAG_VIRTUAL_HARD_KEY) != 0 && !Bridge.nativeGameFocus())) {
-            // Android's own Back, a swipe from the side or its button: one step back on the shelf, as B. A game's is the menu.
+        if (k == KeyEvent.KEYCODE_BACK && (mNavBack || (e.getFlags() & KeyEvent.FLAG_VIRTUAL_HARD_KEY) != 0 && !below())) {
+            // Android's own Back, a swipe from the side or its button: one step back on the shelf, as B. A game's or a video's is the menu.
             if (down && e.getRepeatCount() == 0) onNativeKeyDown(KeyEvent.KEYCODE_DEL);
             if (!down) onNativeKeyUp(KeyEvent.KEYCODE_DEL);
             mNavBack = down;
@@ -251,6 +254,7 @@ public class MainActivity extends SDLActivity {
         }
         if (k == KeyEvent.KEYCODE_BACK || k == KeyEvent.KEYCODE_BUTTON_MODE) { if (e.getRepeatCount() == 0) back(down); return true; }
         if (e.getRepeatCount() == 0) Bridge.nativeKey(k, down);
+        if (down && Bridge.nativeVideoFocus() && Bridge.debugSwitch("video")) return true;    // VideoTest: no launcher waits for the player
         boolean pad = KeyEvent.isGamepadButton(k) || (k >= KeyEvent.KEYCODE_DPAD_UP && k <= KeyEvent.KEYCODE_DPAD_RIGHT);
         if (pad && !SDLControllerManager.isDeviceSDLJoystick(e.getDeviceId())) {
             // From something that is no pad to SDL (adb's `input`): give it to the pad.
@@ -323,9 +327,12 @@ public class MainActivity extends SDLActivity {
         return super.dispatchGenericMotionEvent(e);
     }
 
+    /** The input is a game's or the video player's, not the launcher's. */
+    private static boolean below() { return Bridge.nativeGameFocus() || Bridge.nativeVideoFocus(); }
+
     private boolean mFingers, mGameTouch;
 
-    /** To the gestures of pd_touch.h: a three-finger tap and a pinch over a game. */
+    /** To the gestures of pd_touch.h: a three-finger tap and a pinch over a game or a video. */
     private void fingers(MotionEvent e, int a) {
         float side = Math.min(mLayout.getWidth(), mLayout.getHeight());
         int i = e.getActionIndex();
@@ -348,10 +355,10 @@ public class MainActivity extends SDLActivity {
     private void press(float x, float y) {
         mHeldBack = false;
         mPressed = SystemClock.uptimeMillis();
-        if (Bridge.nativeGameFocus()) Bridge.nativePointer(true, x, y);
+        if (below()) Bridge.nativePointer(true, x, y);
     }
 
-    /** A finger that came down on a side edge over a game: swiped in it is Menu, as Back is; else it is the game's after all. */
+    /** A finger that came down on a side edge over a game or a video: swiped in it is Menu, as Back is; else it is the game's after all. */
     private int mSide;
     private float mX0, mY0;
 
@@ -381,15 +388,16 @@ public class MainActivity extends SDLActivity {
             mHeldBack = true;
             mX0 = e.getX(); mY0 = e.getY();
             int edge = mLayout.getWidth() / 24;
-            mSide = !Bridge.nativeGameFocus() ? 0 : mX0 < edge ? 1 : mX0 >= mLayout.getWidth() - edge ? -1 : 0;
+            mSide = !below() ? 0 : mX0 < edge ? 1 : mX0 >= mLayout.getWidth() - edge ? -1 : 0;
             if (mSide != 0) return;
             mPointer.postDelayed(() -> press(x, y), POINTER_HOLD);
             // A finger that moved meanwhile and rests now sends nothing more.
-            mPointer.postDelayed(() -> { if (Bridge.nativeGameFocus()) Bridge.nativePointer(true, mX, mY); }, POINTER_HOLD + 20);
+            mPointer.postDelayed(() -> { if (below()) Bridge.nativePointer(true, mX, mY); }, POINTER_HOLD + 20);
         } else if (mFingers || a == MotionEvent.ACTION_CANCEL) {
             mPointer.removeCallbacksAndMessages(null);
             mHeldBack = false;
-            Bridge.nativePointer(false, mX, mY);
+            boolean game = Bridge.nativeGameFocus();     // to the player a finger up is a tap: 0, 0 takes it back
+            Bridge.nativePointer(false, game ? mX : 0, game ? mY : 0);
         } else if (down) {
             if (!mHeldBack && SystemClock.uptimeMillis() - mPressed >= 20) Bridge.nativePointer(true, mX, mY);
         } else {
@@ -405,13 +413,13 @@ public class MainActivity extends SDLActivity {
         if (mBrokenLibraries || mLayout.getWidth() == 0) return super.dispatchTouchEvent(e);
         int a = e.getActionMasked();
         boolean down = a != MotionEvent.ACTION_UP && a != MotionEvent.ACTION_CANCEL;
-        if (a == MotionEvent.ACTION_DOWN) { mFingers = false; mGameTouch = Bridge.nativeGameFocus(); }
+        if (a == MotionEvent.ACTION_DOWN) { mFingers = false; mGameTouch = below(); }
         if (e.getPointerCount() > 1) mFingers = true;
         // One that began on a menu is the menu's to its end, though the game is back by then.
-        if (mGameTouch && Bridge.nativeGameFocus()) fingers(e, a);
+        if (mGameTouch && below()) fingers(e, a);
         if (mGameTouch) pointer(e, a, down);
         // The end of a touch always reaches SDL: the game may have taken over in its middle.
-        if (down && Bridge.nativeGameFocus()) return true;
+        if (down && below()) return true;
         Bridge.nativeTouchTime((int) e.getEventTime());
         return super.dispatchTouchEvent(a == MotionEvent.ACTION_CANCEL ? cancelled(e) : e);
     }

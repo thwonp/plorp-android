@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- For adb alone: the shell holds DUMP, apps do not. -->
+        <receiver android:name=".VideoTest" android:exported="true" android:permission="android.permission.DUMP" />
+    </application>
+</manifest>

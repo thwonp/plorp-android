@@ -7,13 +7,14 @@ CMake 3.22.1, NDK 28.2.13676358) and `jdk/jdk-17.0.21.1+2`. `PD_WHO` names your
 source tree under `~/plorp/work` and your device lease.
 
     PD_WHO=me tools/desk.sh sync
-    PD_WHO=me tools/desk.sh sh 'bash tools/build-deps.sh'   # once: SDL2, curl, FFmpeg, SQLite
+    PD_WHO=me tools/desk.sh sh 'bash tools/build-deps.sh'   # once: SDL2, curl, FFmpeg, SQLite, mpv
     PD_WHO=me tools/build-apk.sh                            # build/plorp-debug.apk
     PD_WHO=me tools/install.sh one35                        # takes the lease, keeps app data
     PD_WHO=me tools/push-cores.sh one35                     # cores of the `cores` tree, for tests
 
 - `tools/build-deps.sh` pins every version and checksum. FFmpeg is LGPL 3 and a
-  separate shared library, Mbed TLS is inside it and inside curl.
+  separate shared library, Mbed TLS is inside it and inside curl. The video
+  player's `libmpv.so` (LGPL 3) is one library with an FFmpeg of its own.
 - `PD_STANDIN=main,diatom,muse` replaces libraries that do not compile at the
   moment with small ones from `native/standin`.
 - `tools/lab.env` holds the build host, the devices and the signing key's place:
@@ -25,4 +26,5 @@ source tree under `~/plorp/work` and your device lease.
 Logs on the device (debug build):
 
     adb shell run-as com.plorp.android cat files/userdata/android/logs/launcher.log   # or diatom.log
+    adb logcat -s VideoTest    # app/src/debug: a video without the launcher's screens
     adb logcat -s plorp        # "menu on top": time from the key to the switch

@@ -1,4 +1,4 @@
-# libmain.so (the plorpOS launcher), libdiatom.so and libmuse.so.
+# libmain.so (the plorpOS launcher), libdiatom.so, libmuse.so and libvideo.so.
 # PD_STANDIN (main, diatom, muse; ;-separated): build native/standin's instead.
 # PD_DEPS: tools/build-deps.sh's output. PD_PRIVATE: a folder with ss_creds.h.
 cmake_minimum_required(VERSION 3.22)
@@ -44,6 +44,14 @@ endif()
 target_sources(diatom PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/bridge/pd_game.c)
 target_include_directories(diatom PRIVATE ${INC})
 target_link_libraries(diatom PRIVATE android log)
+
+# ---- the video player: plorpOS's, with SDL and the device answered here ----
+add_library(video SHARED video/pd_video.c video/pd_sdl.c ${P}/src/abswap.c
+	${P}/src/video/player.c ${P}/src/video/session.c ${P}/src/video/osd.c ${P}/src/video/turn.c)
+target_compile_definitions(video PRIVATE _GNU_SOURCE PLATFORM_ANDROID)
+target_include_directories(video PRIVATE ${INC} ${CMAKE_CURRENT_SOURCE_DIR}/bridge ${P}/src ${EXT}/diatom/include
+	${PD_DEPS}/include ${PD_DEPS}/include/SDL2)
+target_link_libraries(video PRIVATE mpv EGL android log m)
 
 # ---- Muse ----
 file(GLOB MSRC CONFIGURE_DEPENDS muse/*.c)

@@ -69,6 +69,8 @@
         </activity-alias>
 
         <service android:name=".GameService" android:process=":game" android:exported="false" />
+        <service android:name=".VideoService" android:process=":video" android:exported="false" />
+        <provider android:name=".Wake$Video" android:process=":video" android:authorities="com.plorp.android.video" android:exported="false" />
         <provider android:name=".Wake$Game" android:process=":game" android:authorities="com.plorp.android.game" android:exported="false" />
         <provider android:name=".Wake$Muse" android:process=":muse" android:authorities="com.plorp.android.muse" android:exported="false" />
         <service android:name=".KeepAliveService" android:exported="false" />

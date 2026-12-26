@@ -14,6 +14,8 @@ It needs Android 10 or later on a 64-bit ARM device.
 - Downloads emulator cores inside the app, one at a time or all the ones your
   games need.
 - Plays music, audiobooks and podcasts, also while you play a game.
+- Plays movies and TV shows, from `Videos/` in plorp's folder or from Plex and
+  Jellyfin, with downloads.
 - Shows your Android apps on a shelf. Hide the ones you don't want to see.
 - Can be your home screen, if you choose it in Android's settings.
 
@@ -27,6 +29,9 @@ It needs Android 10 or later on a 64-bit ARM device.
 | Three-finger tap | Muse+ |
 | Pinch in | Game switcher |
 | Pinch out | Closes the game switcher |
+
+Over a video, a finger works too: tap to pause, swipe sideways for 10 seconds,
+swipe down to close, swipe in from a side for the menu.
 
 `Swap A/B and X/Y` in System Settings is for a pad whose labels and buttons disagree;
 it is on by default on the One35.
@@ -43,6 +48,8 @@ to Android's home screen.
 - Neo Geo repeats a frame about once a second.
 - The first minutes of an N64 game can stutter while its shaders are built.
 - Dreamcast games probably don't start on devices with 16 KB memory pages.
+- Downloads go on behind other apps only as long as Android lets plorp run. The
+  rest comes when you open plorp again.
 - If Android closes the music player in the background, press play again.
 
 ## License

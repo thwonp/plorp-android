@@ -13,6 +13,30 @@ bool pd_game_service_start(void);      /* bind :game; diatom.sock follows */
 bool pd_game_service_up(void);         /* false: Android has not started :game's process (yet) */
 bool pd_muse_service_start(void);      /* start :muse; muse.sock follows */
 
+/* The video player: a process for one play (docs/architecture.md, "Video").
+ * `session` is a file vidrun.h's vr_write made; vr_read reads the status file
+ * it names, as when the player is a child. In order: pd_video_start,
+ * pd_video_show(true), then each tick vr_read and pd_video_poll. The last
+ * picture stays up after the end: pd_video_show(false) as pd_game_show(false).
+ *
+ * Shown it has the pad (a held one first after it was let go) and the screen
+ * stays on: for Sleep When Paused, pd_keep_screen_on(false) while the status
+ * says paused, and on again after. Not shown, or with the app in the
+ * background, it is paused, and stays so when it is shown again. */
+typedef enum { PD_VIDEO_NONE, PD_VIDEO_ON, PD_VIDEO_OVER } pd_video_state;
+bool pd_video_start(const char *session);      /* false: one is on, or over and not polled yet */
+/* rc, with OVER: the player's exit status, -1 it was killed or crashed, -2 it
+ * never started, as vpl_result takes them. Said once. */
+pd_video_state pd_video_poll(int *rc);
+void pd_video_stop(void);              /* as Quit in its menu; ended after 3 s in any case */
+void pd_video_show(bool on);
+bool pd_video_menu_held(void);         /* Menu is down, and no other button */
+/* What the hardware decodes, for vidcaps.c: the tallest picture at 30 and at 60
+ * frames and the most kbit/s; 0 none. Asked of Android once. */
+typedef struct { int h, h60, kbps; } pd_video_codec;
+typedef struct { pd_video_codec h264, hevc, hevc10; } pd_video_caps;
+const pd_video_caps *pd_video_caps_get(void);
+
 /* Installed apps. The list is PD_FILES/apps/apps.tsv: component, label, icon
  * PNG path, system app 0/1. pd_apps_generation changes when it does. */
 void     pd_apps_refresh(void);
