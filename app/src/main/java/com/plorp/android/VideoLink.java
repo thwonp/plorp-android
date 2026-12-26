@@ -49,10 +49,10 @@ final class VideoLink {
             synchronized (VideoLink.this) {
                 if (play != this || video != null) return;
                 video = IVideo.Stub.asInterface(b);
-                if (stop) { rc = 0; end(); return; }
-                rc = -1;
                 try {
                     pid = video.pid();
+                    if (stop) { rc = 0; end(); return; }
+                    rc = -1;
                     if (surface != null) video.surface(surface, w, h);
                 } catch (RemoteException e) { Log.w(TAG, "video", e); }
                 hold();
@@ -103,7 +103,7 @@ final class VideoLink {
             p.end();
             return true;
         }
-        Wake.watch(ctx, "video");
+        Wake.watch(ctx, "video", () -> { synchronized (this) { return play == p && p.video == null; } });
         ui.postDelayed(() -> { synchronized (this) { if (play == p && p.video == null) p.end(); } }, START_MS);
         return true;
     }

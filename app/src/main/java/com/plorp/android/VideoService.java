@@ -30,6 +30,7 @@ public class VideoService extends Service {
     private static final Handler ui = new Handler(Looper.getMainLooper());
     private static AudioManager audio;
     private static AudioFocusRequest focus;
+    private static boolean over, orphan;         // the player has ended; nobody is bound any more
 
     private final IVideo.Stub binder = new IVideo.Stub() {
         @Override public int pid() { return Process.myPid(); }
@@ -42,9 +43,11 @@ public class VideoService extends Service {
             try { app.linkToDeath(VideoService::nativeStop, 0); }
             catch (RemoteException e) { return 1; }
             int rc = nativeRun(session, Paths.FILES + "/run/video.shm", Paths.RES, Paths.USERDATA + "/logs/launcher.log");
-            ui.post(() -> audio.abandonAudioFocusRequest(focus));
-            ui.postDelayed(() -> Process.killProcess(Process.myPid()), 1500);    // VideoLink does it at once
-            return rc;
+            synchronized (VideoService.class) {
+                over = true;
+                if (orphan) Process.killProcess(Process.myPid());
+            }
+            return rc;                           // VideoLink ends the process
         }
         @Override public void hold(boolean on) { nativeHold(on); }
         @Override public void stop() { nativeStop(); }
@@ -67,9 +70,18 @@ public class VideoService extends Service {
                     Log.i("plorp", "video: audio focus " + change);
                     if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) nativeFocusLost();
                 }, ui).build();
-        registerReceiver(new BroadcastReceiver() {
+        getApplicationContext().registerReceiver(new BroadcastReceiver() {
             @Override public void onReceive(Context c, Intent i) { nativeUnplugged(); }
         }, new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY));
+    }
+
+    /** plorp died: the process stays until the player has left, no longer. */
+    @Override public void onDestroy() {
+        super.onDestroy();
+        synchronized (VideoService.class) {
+            orphan = true;
+            if (over) Process.killProcess(Process.myPid());
+        }
     }
 
     @Override public IBinder onBind(Intent i) { return binder; }
