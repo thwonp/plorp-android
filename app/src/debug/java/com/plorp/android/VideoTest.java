@@ -18,6 +18,7 @@ import java.nio.file.Files;
 /** Plays a video without the launcher's screens, in a debug build, with plorp in front:
  *    am broadcast -n com.plorp.android/.VideoTest -a start --es session 'url=/sdcard/a.mkv|title=A|start_ms=0'
  *    am broadcast -n com.plorp.android/.VideoTest -a stop | show | hide | caps | muse (its process up) | focus (another app takes the sound for 2 s)
+ *    ... -a freeze --es how l | c | w (MediaCodec gets nowhere | does not come back | nor lets the window go on) | sound --es how off | on (no device opens)
  *  The session's lines (src/video/session.h) are parted by "|"; `status` is added. logcat -s VideoTest. */
 public class VideoTest extends BroadcastReceiver {
     private static final String TAG = "VideoTest", RUN = Paths.FILES + "/run/";
@@ -31,9 +32,18 @@ public class VideoTest extends BroadcastReceiver {
             case "hide":  Bridge.videoShow(false); break;
             case "caps":  Log.i(TAG, "tallest H.264 " + Bridge.videoCap(0)); break;
             case "focus": focus(c); break;
+            case "freeze":
+                if ("w".equals(i.getStringExtra("how"))) switchFile("debug-window", "w");
+                else switchFile("debug-decoder", i.getStringExtra("how"));
+                break;
+            case "sound": switchFile("debug-sound", "off".equals(i.getStringExtra("how")) ? "off" : null); break;
             case "muse":  Bridge.museServiceStart(); break;
             default:      Log.w(TAG, "what is " + a);
         }
+    }
+
+    private static void switchFile(String name, String text) {
+        if (text != null) write(name, text); else new File(RUN + name).delete();
     }
 
     private static void focus(Context c) {

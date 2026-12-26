@@ -1,6 +1,6 @@
 # libmain.so (the plorpOS launcher), libdiatom.so, libmuse.so and libvideo.so.
 # PD_STANDIN (main, diatom, muse; ;-separated): build native/standin's instead.
-# PD_DEPS: tools/build-deps.sh's output. PD_PRIVATE: a folder with ss_creds.h.
+# PD_DEBUG: with the hooks VideoTest needs. PD_DEPS: tools/build-deps.sh's output. PD_PRIVATE: a folder with ss_creds.h.
 cmake_minimum_required(VERSION 3.22)
 project(plorp C CXX)
 set(CMAKE_C_STANDARD 11)
@@ -48,7 +48,7 @@ target_link_libraries(diatom PRIVATE android log)
 # ---- the video player: plorpOS's, with SDL and the device answered here ----
 add_library(video SHARED video/pd_video.c video/pd_sdl.c ${P}/src/abswap.c
 	${P}/src/video/player.c ${P}/src/video/session.c ${P}/src/video/osd.c ${P}/src/video/turn.c)
-target_compile_definitions(video PRIVATE _GNU_SOURCE PLATFORM_ANDROID)
+target_compile_definitions(video PRIVATE _GNU_SOURCE PLATFORM_ANDROID $<$<BOOL:${PD_DEBUG}>:PD_DEBUG>)
 target_include_directories(video PRIVATE ${INC} ${CMAKE_CURRENT_SOURCE_DIR}/bridge ${P}/src ${EXT}/diatom/include
 	${PD_DEPS}/include ${PD_DEPS}/include/SDL2)
 target_link_libraries(video PRIVATE mpv EGL android log m)

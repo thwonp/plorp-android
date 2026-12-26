@@ -60,8 +60,14 @@ reads its status file, as on Linux (`pd_video_*` in `pd_bridge.h`).
 - Downloads are a thread of the launcher and a `curl`. Behind Home they go on
   until Android freezes or ends plorp; a journal beside the part
   (`Videos/.parts/*.idx`) says which bytes count, and the next start goes on there.
-- plorp dies: the player writes its place and ends. The player dies: the
-  launcher gets -1 and the place in the status file.
+- plorp dies: the player writes its place and ends, by force after 3 s. The
+  player dies: the launcher gets -1 and the place in the status file.
+- MediaCodec hangs (a damaged place on the T618), and mpv and every button with
+  it: after 3 s, or 1 s once a button is pressed, `tools/ffmpeg-mediacodec.patch`
+  gives it up and mpv goes on from the same place on the CPU. So it does when
+  MediaCodec takes 64 packets and gives no picture for them. If the call itself never comes back,
+  a thread of the player's own (`watch_control`) ends the process: B and Quit
+  after 1.5 s, else after 6 s, and the launcher starts it again with `soft=1`.
 
 ## Files
 

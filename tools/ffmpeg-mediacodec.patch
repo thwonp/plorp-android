@@ -1,0 +1,157 @@
+FFmpeg 8.1.4, for the video player's libmpv.so: MediaCodec that hangs.
+At a damaged place a decoder may take no packet and give no picture any more. FFmpeg then asks it again without end,
+and mpv's core, which is on this thread, answers nobody meanwhile. Here the program is told how long that has gone on
+and may end it (native/video/pd_video.c). Or a decoder takes every packet and drops the pictures, as far as the next
+key frame: that ends it too. mpv then decodes in software. Without a hook it is as it was.
+Licence: LGPL 2.1 or later, as the file it changes.
+
+--- a/libavcodec/mediacodecdec.c
++++ b/libavcodec/mediacodecdec.c
+@@ -32,6 +32,7 @@
+ #include "libavutil/intreadwrite.h"
+ #include "libavutil/pixfmt.h"
+ #include "libavutil/internal.h"
++#include "libavutil/time.h"
+ 
+ #include "avcodec.h"
+ #include "codec_internal.h"
+@@ -46,6 +47,15 @@
+ #include "mediacodec_wrapper.h"
+ #include "mediacodecdec_common.h"
+ 
++/* The program's, or NULL. 0: MediaCodec is about to be called. -1: that is over. More: for so many ms in all it has
++ * taken no packet and given no picture; anything but 0 for an answer gives it up, and every call after fails. */
++__attribute__((visibility("default"))) int (*plorp_decoder_hook)(int ms);
++
++static int tell(int ms)
++{
++    return plorp_decoder_hook ? plorp_decoder_hook(ms) : 0;
++}
++
+ typedef struct MediaCodecH264DecContext {
+ 
+     AVClass *avclass;
+@@ -60,13 +70,29 @@
+     int use_ndk_codec;
+     // Ref. MediaFormat KEY_OPERATING_RATE
+     int operating_rate;
++
++    int64_t nowhere;                ///< us since it last took or gave something, waits only
++    int gave_up;
++    int unseen;                     ///< packets taken since the last picture, -1 before the first
+ } MediaCodecH264DecContext;
+ 
++/* The time since *t is added up. One turn is no longer than a second: the rest of it the process was frozen. */
++static int gave_up(MediaCodecH264DecContext *s, int64_t *t)
++{
++    int64_t now = av_gettime_relative();
++
++    s->nowhere += av_clip64(now - *t, 0, 1000000);
++    *t = now;
++    return s->gave_up |= !!tell(1 + s->nowhere / 1000);
++}
++
+ static av_cold int mediacodec_decode_close(AVCodecContext *avctx)
+ {
+     MediaCodecH264DecContext *s = avctx->priv_data;
+ 
++    tell(0);
+     ff_mediacodec_dec_close(avctx, s->ctx);
++    tell(-1);
+     s->ctx = NULL;
+ 
+     av_packet_unref(&s->buffered_pkt);
+@@ -452,8 +478,12 @@
+ 
+     s->ctx->delay_flush = s->delay_flush;
+     s->ctx->use_ndk_codec = s->use_ndk_codec;
++    s->unseen = -1;
+ 
+-    if ((ret = ff_mediacodec_dec_init(avctx, s->ctx, codec_mime, format)) < 0) {
++    tell(0);
++    ret = ff_mediacodec_dec_init(avctx, s->ctx, codec_mime, format);
++    tell(-1);
++    if (ret < 0) {
+         s->ctx = NULL;
+         goto done;
+     }
+@@ -488,7 +518,7 @@
+     return ret;
+ }
+ 
+-static int mediacodec_receive_frame(AVCodecContext *avctx, AVFrame *frame)
++static int receive_frame(AVCodecContext *avctx, AVFrame *frame, int64_t *t)
+ {
+     MediaCodecH264DecContext *s = avctx->priv_data;
+     int ret;
+@@ -521,8 +551,11 @@
+                  * return EAGAIN, which violate the design.
+                  */
+                 if (ff_AMediaCodec_infoTryAgainLater(s->ctx->codec, index) &&
+-                    ret == AVERROR(EAGAIN))
++                    ret == AVERROR(EAGAIN)) {
++                    if (gave_up(s, t))
++                        return AVERROR_EXTERNAL;
+                     continue;
++                }
+                 return ret;
+             }
+             s->ctx->current_input_buffer = index;
+@@ -532,10 +565,16 @@
+         if (s->buffered_pkt.size > 0) {
+             ret = ff_mediacodec_dec_send(avctx, s->ctx, &s->buffered_pkt, false);
+             if (ret >= 0) {
++                s->nowhere = 0;
+                 s->buffered_pkt.size -= ret;
+                 s->buffered_pkt.data += ret;
+                 if (s->buffered_pkt.size <= 0) {
+                     av_packet_unref(&s->buffered_pkt);
++                    /* It holds back a few pictures, not this many: it drops them, as far as the next key frame. */
++                    if (s->unseen >= 0 && ++s->unseen > 64 && plorp_decoder_hook) {
++                        s->gave_up = 1;
++                        return AVERROR_EXTERNAL;
++                    }
+                 } else {
+                     av_log(avctx, AV_LOG_WARNING,
+                            "could not send entire packet in single input buffer (%d < %d)\n",
+@@ -571,13 +610,40 @@
+     return AVERROR(EAGAIN);
+ }
+ 
++static int mediacodec_receive_frame(AVCodecContext *avctx, AVFrame *frame)
++{
++    MediaCodecH264DecContext *s = avctx->priv_data;
++    int64_t t = av_gettime_relative();
++    int ret;
++
++    if (s->gave_up)
++        return AVERROR_EXTERNAL;
++    if (tell(0)) {
++        s->gave_up = 1;
++        ret = AVERROR_EXTERNAL;
++    } else
++        ret = receive_frame(avctx, frame, &t);
++    if (ret >= 0)
++        s->nowhere = s->unseen = 0;
++    else if (ret == AVERROR(EAGAIN) && s->ctx->draining && gave_up(s, &t))
++        ret = AVERROR_EXTERNAL;         /* the last pictures never come */
++    tell(-1);
++    return ret;
++}
++
+ static void mediacodec_decode_flush(AVCodecContext *avctx)
+ {
+     MediaCodecH264DecContext *s = avctx->priv_data;
+ 
+     av_packet_unref(&s->buffered_pkt);
+ 
++    if (s->gave_up)
++        return;
++    s->nowhere = 0;
++    s->unseen = -1;
++    tell(0);
+     ff_mediacodec_dec_flush(avctx, s->ctx);
++    tell(-1);
+ }
+ 
+ static const AVCodecHWConfigInternal *const mediacodec_hw_configs[] = {

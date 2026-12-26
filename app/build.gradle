@@ -35,7 +35,7 @@ android {
         storeFile ks; storeType 'pkcs12'; storePassword ksPass; keyAlias findProperty('keyAlias'); keyPassword ksPass
     } }
     buildTypes {
-        debug { if (ks) signingConfig signingConfigs.shared }
+        debug { if (ks) signingConfig signingConfigs.shared; externalNativeBuild { cmake { arguments '-DPD_DEBUG=ON' } } }
         release { if (ks) signingConfig signingConfigs.shared; minifyEnabled false }
     }
     buildFeatures { aidl true; buildConfig true }
