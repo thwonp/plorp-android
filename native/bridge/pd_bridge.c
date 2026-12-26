@@ -308,13 +308,22 @@ void pd_video_show(bool on)
 	if (!on && eglGetCurrentContext() != EGL_NO_CONTEXT) glFinish();   /* as pd_game_show */
 	CALLV("videoShow", "(Z)V", (jboolean)on);
 }
-bool pd_video_start(const char *session) { return call_str("videoStart", session); }
+bool pd_video_start(const char *session)
+{
+	if (vin) atomic_store(&vin->pressed, 0);
+	return call_str("videoStart", session);
+}
 bool pd_video_menu_held(void)
 {
 	uint32_t b = vin ? atomic_load(&vin->buttons) : 0;
 
 	if (chord) b &= ~(DIATOM_BIT(DIATOM_BTN_START) | DIATOM_BIT(DIATOM_BTN_SELECT));
 	return b == DIATOM_BIT(DIATOM_BTN_MENU);
+}
+static bool video_there(void)    { CALL(jboolean, JNI_TRUE, Boolean, "videoThere", "()Z"); }
+bool pd_video_gone_back(bool swapped)
+{
+	return vin && atomic_load(&vin->pressed) & DIATOM_BIT(swapped ? DIATOM_BTN_A : DIATOM_BTN_B) && !video_there();
 }
 void pd_video_stop(void)         { CALLV("videoStop", "()V"); }
 static int video_poll(void)      { CALL(jint, 1000, Int, "videoPoll", "()I"); }

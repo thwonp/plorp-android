@@ -40,18 +40,17 @@ final class VideoLink {
         final String session;
         IVideo video;
         int pid, rc = -2;                        // -2: it never started
-        boolean stop, held, ended;
+        boolean held, ended;
         boolean seen;                            // not shown yet is not hidden: it may load meanwhile
 
         Play(String s) { session = s; }
 
         @Override public void onServiceConnected(ComponentName n, IBinder b) {
             synchronized (VideoLink.this) {
-                if (play != this || video != null) return;
+                if (play != this || video != null || ended) return;
                 video = IVideo.Stub.asInterface(b);
                 try {
                     pid = video.pid();
-                    if (stop) { rc = 0; end(); return; }
                     rc = -1;
                     if (surface != null) video.surface(surface, w, h);
                 } catch (RemoteException e) { Log.w(TAG, "video", e); }
@@ -71,6 +70,7 @@ final class VideoLink {
         void end() {
             if (ended) return;
             ended = true;
+            if (pid == 0) pid = Wake.pid(ctx, "video");    // up, but it never answered: not for the next play
             if (pid != 0) Process.killProcess(pid);
             ui.postDelayed(() -> { synchronized (VideoLink.this) { gone(); } }, pid != 0 ? 1000 : 0);
         }
@@ -115,11 +115,13 @@ final class VideoLink {
         return s;
     }
 
+    /** The play has its player, or there is none. */
+    synchronized boolean there() { return play == null || play.video != null; }
+
     synchronized void stop() {
         Play p = play;
         if (p == null) return;
-        p.stop = true;
-        if (p.video == null) return;             // onServiceConnected sees it
+        if (p.video == null) { p.rc = 0; p.end(); return; }
         try { p.video.stop(); } catch (RemoteException e) { Log.w(TAG, "video", e); }
         ui.postDelayed(() -> { synchronized (this) { p.end(); } }, STOP_MS);
     }
@@ -145,12 +147,12 @@ final class VideoLink {
 
     synchronized void attach(SurfaceView view, int width, int height) {
         parent = view;
-        boolean fresh = layer != null && (w != width || h != height);
-        if (fresh) { send(null); drop(); }
+        boolean old = layer != null && (w != width || h != height), fresh = old || layer == null;
+        if (old) { send(null); drop(); }
         w = width; h = height;
         if (layer == null && play == null) return;
         place();
-        if (fresh) send(surface);
+        if (fresh && surface != null) send(surface);     // also the first, for a play that began behind Home
     }
 
     private void place() {
