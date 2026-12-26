@@ -159,6 +159,11 @@ final class GameLink implements ServiceConnection {
         try { game.background(on); } catch (RemoteException e) { Log.w(TAG, "game", e); }
     }
 
+    synchronized void focus(boolean on) {
+        if (game == null) return;
+        try { game.focus(on); } catch (RemoteException e) { Log.w(TAG, "game", e); }
+    }
+
     /** Apart, because Android 12 has not got the listener's class. */
     private static final class Committed {
         static void log(SurfaceControl.Transaction t, boolean on, long key, long asked) {

@@ -89,3 +89,9 @@ JNIEXPORT void JNICALL J(nativeBackground)(JNIEnv *e, jclass c, jboolean on)
 	(void)e; (void)c;
 	pd_diatom_background(on);
 }
+
+JNIEXPORT void JNICALL J(nativeFocus)(JNIEnv *e, jclass c, jboolean on)
+{
+	(void)e; (void)c;
+	pd_diatom_focus(on);
+}
