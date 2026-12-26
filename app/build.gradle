@@ -92,6 +92,7 @@ tasks.register('pdRes', Sync) {
     from("$P/res/fonts") { include 'menu.ttf'; into 'res/web' }
     from("$projectDir/../cores") { include 'manifest.tsv', 'LICENSES.md'; rename 'LICENSES.md', 'CORES-LICENSES.md' }
     from("$projectDir/../cores/licenses") { into 'LICENSES' }
+    from("$projectDir/../docs") { include 'video-licenses.md'; rename { 'VIDEO-LICENSES.md' } }
     from("$deps/licenses") { into 'LICENSES' }
 }
 
