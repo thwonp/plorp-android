@@ -1,0 +1,157 @@
+# plorp guide
+
+plorp is plorpOS as an Android app. Menus, shelves, saves, hotkeys and Muse+
+work as in [plorpOS's guide](https://github.com/thwonp/plorpOS/blob/main/docs/guide.md).
+This page has what is different.
+
+**(?)** marks what no device has shown yet.
+
+## Start
+
+1. Install the APK. Install new versions over the old one: removing plorp also
+   removes its settings and cores.
+2. Allow files access when plorp asks (or **Allow Files Access** in the main
+   menu).
+3. Copy your games in. Start one; plorp offers to download its core (?).
+
+## Where files go
+
+Everything is in the `plorp` folder of the device's internal storage
+(`/sdcard/plorp`). plorp makes the folders at first start.
+
+| Folder | What |
+|---|---|
+| `Roms/<system>/` | games, one folder per system (`Roms/SNES/`, `Roms/PlayStation/`) |
+| `Bios/` | BIOS files: see [Supported systems](https://github.com/thwonp/plorpOS#supported-systems) |
+| `Saves/`, `States/` | game saves and save states |
+| `Music/`, `Audiobooks/`, `Podcasts/` | Muse+ |
+| `Videos/Movies/`, `Videos/TV Shows/` | Video |
+
+- Games you copy while plorp is open: **MENU** on the shelf > **Rescan
+  Folder**, or restart plorp.
+- **Network Services > Over The Hare** (?) takes games, music and books from a
+  browser. Not videos.
+
+## Cores
+
+**Game Settings > Cores**:
+
+- **Get All for My Games** downloads what your games lack (?).
+- **A** on a core downloads or updates it; on an installed one, removes it.
+  Saves stay.
+- PSP's core comes with PPSSPP's own files, kept in `Bios/PPSSPP`. Leave them.
+
+| System | Cores |
+|---|---|
+| Game Boy, Color, Advance | arqGBA, PokeDaisy (no Color Correction on its Game Boy and Color side) |
+| Nintendo DS | DSperate, PokeDaisy DS |
+| SNES | arqSNES |
+| PICO-8 | fake-08 |
+
+## Controls
+
+| Press | Does |
+|---|---|
+| **Guide** or Android **Back** | menu |
+| The same, held | game switcher (**Menu Hold** changes it) |
+| **Start**, then **Select** | menu; held, as above |
+| **Select** | Muse+, except during a game (**Select** row changes it) |
+| **A / B** | open / back |
+| **X** | game details; on an app, its menu |
+| **Y** | favorite |
+
+A swipe in from a side is Android's Back: one step back on the shelf, the menu
+in a game.
+
+**Touch:** tap, drag, flick, swipe a menu row sideways to change it. A
+two-finger tap is **X** (?). A three-finger tap is **Select**. Pinch in opens
+the game switcher, spread closes it.
+
+**System Settings > Swap Buttons:** `off`, `A/B in menus`, or `A/B and X/Y`
+(menus and games; the One35's default).
+
+### By device
+
+| Device | Note |
+|---|---|
+| One35 | holding Back goes to Android's home: use Start then Select |
+| Stock RG Rotate | holding Menu goes to Android's home: use Start then Select |
+| Stock RG Rotate | side key: tap plays or pauses, two taps skip a track (?). Held, Android changes the home app |
+| Stock RG Rotate | no sticks: bind **D-pad as Stick** or **Stylus Mode** under **Hotkeys** |
+
+## Video
+
+The card is beside Muse+.
+
+### Files
+
+- Movies: `Videos/Movies/`, a file or a folder each, `Title (Year).mkv`.
+- Shows: `Videos/TV Shows/<Show>/Season 1/`, `Show - S01E02 - Name.mkv`.
+- Posters: an image with the movie's name, or `poster.jpg` in its folder.
+- Subtitles: `Film.srt` or `Film.en.srt`, or inside the file.
+
+### Lists
+
+| Button | Does |
+|---|---|
+| **A** | play from where you left off; open a show or season |
+| **X** | Play from Start, Mark Watched, Watchlist, Download, Delete |
+| **Y** | favorite; held, only favorites |
+| **B** | up a level, then out |
+| **L2 / R2** | tabs |
+| **L1 / R1** | a screen up or down |
+| **MENU** | Source, Sort By, Subtitles, Audio, Autoplay Next, Sleep When Paused, Sign In |
+
+### Playing
+
+| Button | Touch | Does |
+|---|---|---|
+| **A** / **Start** | tap | pause, play |
+| **Left / Right** | swipe sideways | 10 seconds back or on |
+| **L1 / R1** | | 5 minutes back or on |
+| **Up / Down** | | next / previous chapter, or 1 minute |
+| **X** | | next subtitles, or off |
+| **Y** | | next audio track |
+| **MENU** tap | swipe in from a side | player menu |
+| **B** | swipe down | close; the place is kept (with the bar up, **B** first hides it) |
+
+Menu held, a three-finger tap or a pinch opens the switcher or Muse+ over the
+paused video.
+
+The video pauses when you leave plorp, when another app takes the sound, and
+when headphones are pulled (?). It stays paused.
+
+### Plex and Jellyfin
+
+- They use the account Muse+ is signed in to (?).
+- A server converts what your device can't play smoothly (**Convert Videos**,
+  **Converted Quality**) (?).
+- **X** downloads an item or a whole season (?). 1 GB of storage is always left
+  free.
+- Downloads go on behind other apps only while Android lets plorp run, and pick
+  up where they were when you open it again.
+- Posters saved beside downloads may show in your gallery app (?).
+
+## Muse+
+
+- Keeps playing when you leave plorp, with Android's media controls.
+- Headset buttons control it (?).
+- **Playback Settings** has only Games Reset Sleep Timer and Auto Rewind. When
+  the Sleep Timer ends, playback pauses and Android turns the screen off (?).
+- Equalizer: use a preset, **Download Profile** or create one in the menu. You
+  can't copy profile files in.
+
+## Not in plorp
+
+| plorpOS has | In plorp |
+|---|---|
+| Wi-Fi and Bluetooth screens | the rows open Android's |
+| Power, sleep, brightness, clock, volume limit and audio output | Android's |
+| Network Services: SSH, Samba, Syncthing, Tailscale, updates | only Over The Hare |
+| Ports, native PICO-8 | not there; your Android apps have a shelf instead |
+| Governor | not there |
+| Second screen, Video's Rotate, swivel settings | not there |
+| Stretch on some screens | every system starts at Aspect |
+
+plorp adds, in **System Settings**: **Android Settings**, **Use as Home
+Screen** (?) and **Hidden Apps**.
