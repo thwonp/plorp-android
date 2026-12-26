@@ -34,7 +34,7 @@ final class GameLink implements ServiceConnection {
     // surface() waits for :game, for ever if that is frozen: never on the UI thread or under this lock.
     private final ExecutorService calls = Executors.newSingleThreadExecutor();
     private IGame game;
-    private boolean bound, background;
+    private boolean bound, background, focus = true;
     private SurfaceView parent;
     private SurfaceControl layer;
     private Surface surface;
@@ -75,7 +75,9 @@ final class GameLink implements ServiceConnection {
         game = IGame.Stub.asInterface(b);
         try {
             if (surface != null) send(surface);
-            game.background(background);     // false too: a :game that outlived us was told true
+            // Either way round: a :game that outlived us was told something else.
+            game.background(background);
+            game.focus(focus);
         } catch (RemoteException e) { Log.w(TAG, "game", e); }
     }
 
@@ -160,6 +162,7 @@ final class GameLink implements ServiceConnection {
     }
 
     synchronized void focus(boolean on) {
+        focus = on;
         if (game == null) return;
         try { game.focus(on); } catch (RemoteException e) { Log.w(TAG, "game", e); }
     }
