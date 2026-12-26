@@ -59,9 +59,11 @@ ap() { git apply "$@"; }
 
 r_armgba()   { cm . out; ninja_ out arq_gba_libretro; SO=out/arq_gba_libretro_android.so; }
 r_arq_snes() { cm . out; ninja_ out arq_snes_libretro; SO=out/arq_snes_libretro.so; }
-r_arq_n64() { # plorpOS's four patches: PowerVR fixes, and the compiled-program cache in $USERDATA_PATH
-	ap "$P"/arqn64-{powervr-draw-frag,cache-userdata}.patch
-	(cd arqulators; ap "$P"/arqulators-gl-compile-thread.patch; ap "$P"/arqn64-cache-write-early.patch)
+r_arq_n64() { # plorpOS's nine patches, in the order of mk/build-arqn64-core.sh
+	ap "$P"/arqn64-powervr-draw-frag.patch; (cd arqulators; ap "$P"/arqulators-gl-compile-thread.patch)
+	ap "$P"/arqn64-cache-userdata.patch; (cd arqulators; ap "$P"/arqn64-cache-write-early.patch)
+	ap "$P"/arqn64-{fill-below-scissor,drawn-rows-kept,fill-halves,boot-blank}.patch
+	(cd arqulators; ap "$P"/arqulators-gl-mali-g52-samplers.patch)
 	cm . out -DARQULATORS_STATIC_ZLIB=ON; ninja_ out arq_n64_libretro; SO=out/arq_n64_libretro.so
 }
 r_fake08() { ap "$P"/fake08-{load,states,bound-lua,stderr}.patch; cd platform/libretro; mk platform=unix; cd ../..; SO=platform/libretro/fake08_libretro.so; }
@@ -86,7 +88,7 @@ r_flycastrophe() {
 	ninja_ out flycast_libretro; SO=out/flycastrophe_libretro.so
 }
 r_ppsspp() {
-	ap "$P"/ppsspp-{context-destroy,paths,no-empty-dirs}.patch; ap --unidiff-zero "$H/patches/ppsspp-no-jni.patch"
+	ap "$P"/ppsspp-{context-destroy,paths,no-empty-dirs,memory-when-booted}.patch; ap --unidiff-zero "$H/patches/ppsspp-no-jni.patch"
 	mkdir -p out; printf 'const char *PPSSPP_GIT_VERSION = "v%s";\n#define PPSSPP_GIT_VERSION_NO_UPDATE 1\n' "$V" > out/git-version.cpp
 	CF="-mcpu=cortex-a53"; cm . out -DLIBRETRO=ON -DUSING_GLES2=ON -DUSING_EGL=OFF -DVULKAN=OFF -DUSE_DISCORD=OFF -DUSE_MINIUPNPC=OFF
 	ninja_ out ppsspp_libretro; SO=$(find out -name ppsspp_libretro_android.so | head -1)

@@ -1,6 +1,8 @@
 # What a cores release must hold
 
-The app downloads from the `base` address in `manifest.tsv` (set once, in `manifest.sh`). That release does not exist yet.
+The app downloads from the `base` address in `manifest.tsv` (set once, in `manifest.sh`). The name is a draft matter: `cores-1`
+is an unpublished draft, so the address is kept, and the files already on that draft must be replaced before it is
+published: the changed cores and `manifest.tsv`, their source archives (`cores/sources.sh`) and `licenses-and-patches.zip`.
 Publish only what is listed here, and only after the repo with the build scripts and patches is public.
 
 ## Files
