@@ -32,7 +32,7 @@ else()
 	add_library(main SHARED standin/main.c bridge/pd_bridge.c bridge/hid_stub.c)
 endif()
 target_compile_definitions(main PRIVATE _GNU_SOURCE PLATFORM_ANDROID TORTOS_VERSION="${PD_VERSION}")
-target_include_directories(main PRIVATE ${INC} ${EXT}/diatom/include ${PD_DEPS}/include ${PD_DEPS}/include/SDL2)
+target_include_directories(main PRIVATE ${INC} ${P}/src ${EXT}/diatom/include ${PD_DEPS}/include ${PD_DEPS}/include/SDL2)
 target_link_libraries(main PRIVATE SDL2 SDL2_image SDL2_ttf EGL GLESv2 m dl log)
 
 # ---- diatom ----
