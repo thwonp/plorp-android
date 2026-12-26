@@ -79,16 +79,21 @@ final class Bridge {
     static boolean faceSwapDefault() { return ONE35; }
     static boolean menuHoldIsHome() { return ROTATE || ONE35; }
 
+    /** The Rotate's own keys, not a pad's on it. By name: its Android says its own pad is an external one. */
+    static boolean rotateOwn(InputDevice d) {
+        return ROTATE && (d == null || !d.isExternal() || d.getName().equals("retrogame_joypad"));
+    }
+
     static boolean hasSticks() {
         for (int id : InputDevice.getDeviceIds()) {
             InputDevice d = InputDevice.getDevice(id);
-            if (d == null || ROTATE && !d.isExternal()) continue;
+            if (d == null || rotateOwn(d)) continue;
             if (d.getMotionRange(MotionEvent.AXIS_X, InputDevice.SOURCE_JOYSTICK) != null) return true;
         }
         return false;
     }
 
-    /** toggle, next or prev, as a headset's button: musec.c's headset_keys reads it. */
+    /** toggle or next, as a headset's button: musec.c's headset_keys reads it. */
     static void museKey(String act) {
         try { AppsList.write(new File(Paths.FILES, "run/tortos_btkey"), (act + " " + SystemClock.uptimeMillis() + "\n").getBytes(StandardCharsets.UTF_8)); }
         catch (IOException e) { Log.w(TAG, "muse key", e); }

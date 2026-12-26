@@ -239,8 +239,8 @@ public class MainActivity extends SDLActivity {
         int k = e.getKeyCode();
         boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
         if (mBrokenLibraries) return super.dispatchKeyEvent(e);
-        if (k == KeyEvent.KEYCODE_F10 && Bridge.ROTATE && (e.getDevice() == null || !e.getDevice().isExternal())) {
-            if (e.getRepeatCount() == 0) sideKey(down, e.isCanceled());
+        if (k == KeyEvent.KEYCODE_F10 && Bridge.rotateOwn(e.getDevice())) {
+            if (e.getRepeatCount() == 0) sideKey(e);
             return true;
         }
         if (mediaKey(k)) { getSystemService(AudioManager.class).dispatchMediaKeyEvent(e); return true; }
@@ -266,18 +266,19 @@ public class MainActivity extends SDLActivity {
 
     private boolean mNavBack;      // it went down as the shelf's, so it comes up there too
 
-    /** The Rotate's side key is Muse+'s, as on plorpOS (platform_rotate.c): a tap plays or pauses, held it goes back a
-     *  track, two taps skip one. A tap waits to see whether a second one comes. */
-    private static final int SIDE_HOLD = 500, SIDE_DOUBLE = 250;
+    /** The Rotate's side key is Muse+'s: a tap plays or pauses, two skip a track. A tap waits to see whether a second one
+     *  comes. Held, it is the ROM's, which changes the home app and opens it: nothing of ours then. */
+    private static final int SIDE_HOLD = 450, SIDE_DOUBLE = 250;
     private final Handler mSideKey = new Handler(Looper.getMainLooper());
     private boolean mSideDown, mSideTapped;
 
-    private void sideKey(boolean down, boolean canceled) {
-        boolean tap = !down && mSideDown && !canceled;
+    private void sideKey(KeyEvent e) {
+        boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
+        boolean tap = !down && mSideDown && !e.isCanceled() && e.getEventTime() - e.getDownTime() < SIDE_HOLD;
         mSideKey.removeCallbacksAndMessages(null);
         mSideDown = down;
-        if (down) mSideKey.postDelayed(() -> { mSideDown = mSideTapped = false; Bridge.museKey("prev"); }, SIDE_HOLD);
-        else if (!tap) mSideTapped = false;
+        if (down) return;
+        if (!tap) mSideTapped = false;
         else if (mSideTapped) { mSideTapped = false; Bridge.museKey("next"); }
         else {
             mSideTapped = true;
