@@ -200,6 +200,8 @@ public class MainActivity extends SDLActivity {
     @Override public void onWindowFocusChanged(boolean on) {
         super.onWindowFocusChanged(on);
         if (mBrokenLibraries) return;
+        // Recents may be all we hear before a swipe there kills us (Android 13 on the Odin): diatom saves, the game plays on.
+        link.focus(on);
         if (on) immersive();
         else Bridge.nativeRelease();
     }

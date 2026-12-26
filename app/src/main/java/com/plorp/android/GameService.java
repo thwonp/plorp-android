@@ -22,6 +22,7 @@ public class GameService extends Service {
     private static native boolean nativeStart(String[] args, String[] dirs);
     private static native void nativeSurface(Surface s, int w, int h);
     private static native void nativeBackground(boolean on);
+    private static native void nativeFocus(boolean on);
     private static native int nativeRumbleWait();
 
     private final IGame.Stub binder = new IGame.Stub() {
@@ -30,6 +31,7 @@ public class GameService extends Service {
             if (s != null) s.release();
         }
         @Override public void background(boolean on) { nativeBackground(on); }
+        @Override public void focus(boolean on) { nativeFocus(on); }
     };
 
     private static boolean started;
