@@ -414,7 +414,12 @@ public class MainActivity extends SDLActivity {
         if (mBrokenLibraries || mLayout.getWidth() == 0) return super.dispatchTouchEvent(e);
         int a = e.getActionMasked();
         boolean down = a != MotionEvent.ACTION_UP && a != MotionEvent.ACTION_CANCEL;
-        if (a == MotionEvent.ACTION_DOWN) { mFingers = false; mGameTouch = below(); }
+        if (a == MotionEvent.ACTION_DOWN) {
+            mFingers = false; mGameTouch = below();
+            // Each place as it comes. Gathered up until the next frame, Android guesses the last one ahead,
+            // and a finger that then rests never sends the true one: a list, or a DS's stylus, stood past it.
+            getWindow().getDecorView().requestUnbufferedDispatch(e);
+        }
         if (e.getPointerCount() > 1) mFingers = true;
         // One that began on a menu is the menu's to its end, though the game is back by then.
         if (mGameTouch && below()) fingers(e, a);
