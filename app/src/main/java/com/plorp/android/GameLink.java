@@ -16,6 +16,13 @@ import android.view.Surface;
 import android.view.SurfaceControl;
 import android.view.SurfaceView;
 
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+
 /** The main process's side of :game: keeps GameService bound, and owns the
  *  game's surface. That surface is a SurfaceControl, a child of SDL's
  *  SurfaceView one layer above its picture. Switching between menu and game
@@ -24,6 +31,8 @@ final class GameLink implements ServiceConnection {
     private static final String TAG = "plorp";
     private final Context ctx;
     private final Handler ui = new Handler(Looper.getMainLooper());
+    // surface() waits for :game, for ever if that is frozen: never on the UI thread or under this lock.
+    private final ExecutorService calls = Executors.newSingleThreadExecutor();
     private IGame game;
     private boolean bound, background;
     private SurfaceView parent;
@@ -65,7 +74,7 @@ final class GameLink implements ServiceConnection {
     @Override public synchronized void onServiceConnected(ComponentName n, IBinder b) {
         game = IGame.Stub.asInterface(b);
         try {
-            if (surface != null) game.surface(surface, w, h);
+            if (surface != null) send(surface);
             if (background) game.background(true);
         } catch (RemoteException e) { Log.w(TAG, "game", e); }
     }
@@ -120,7 +129,16 @@ final class GameLink implements ServiceConnection {
 
     private void send(Surface s) {
         if (game == null || (s == null && surface == null)) return;
-        try { game.surface(s, w, h); } catch (RemoteException e) { Log.w(TAG, "game", e); }
+        IGame g = game;
+        int sw = w, sh = h;
+        Future<?> f = calls.submit(() -> {
+            try { g.surface(s, sw, sh); } catch (RemoteException | RuntimeException e) { Log.w(TAG, "game", e); }
+        });
+        if (s != null) return;
+        // The old surface goes next: a game that runs lets go of it first.
+        try { f.get(1, TimeUnit.SECONDS); }
+        catch (TimeoutException e) { Log.w(TAG, "game: no answer, its surface goes anyway"); }
+        catch (ExecutionException | InterruptedException e) { Log.w(TAG, "game", e); }
     }
 
     synchronized void show(boolean on) {

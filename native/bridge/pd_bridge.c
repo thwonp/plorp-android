@@ -320,6 +320,12 @@ bool pd_video_menu_held(void)
 	if (chord) b &= ~(DIATOM_BIT(DIATOM_BTN_START) | DIATOM_BIT(DIATOM_BTN_SELECT));
 	return b == DIATOM_BIT(DIATOM_BTN_MENU);
 }
+bool pd_menu_pressed(void)
+{
+	uint32_t m = DIATOM_BIT(DIATOM_BTN_MENU);
+
+	return vin && atomic_fetch_and(&vin->pressed, ~m) & m;
+}
 static bool video_there(void)    { CALL(jboolean, JNI_TRUE, Boolean, "videoThere", "()Z"); }
 bool pd_video_gone_back(bool swapped)
 {
