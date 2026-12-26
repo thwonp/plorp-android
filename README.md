@@ -58,7 +58,7 @@ All by simulated buttons and touch, with the sound off.
 | Pinch in | Game switcher |
 | Pinch out | Closes the game switcher |
 
-On the One35 and the stock RG Rotate, holding Back goes to Android's home
+On the One35, the RG Vita and the stock RG Rotate, holding Back goes to Android's home
 screen: hold Start then Select instead.
 
 **System Settings > Swap Buttons** swaps A/B in menus only, or A/B and X/Y

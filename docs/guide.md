@@ -74,7 +74,7 @@ the game switcher, spread closes it.
 
 | Device | Note |
 |---|---|
-| One35 | holding Back goes to Android's home: use Start then Select |
+| One35, RG Vita | holding Back goes to Android's home: use Start then Select |
 | Stock RG Rotate | holding Menu goes to Android's home: use Start then Select |
 | Stock RG Rotate | side key: tap plays or pauses, two taps skip a track (?). Held, Android changes the home app |
 | Stock RG Rotate | no sticks: bind **D-pad as Stick** or **Stylus Mode** under **Hotkeys** |
