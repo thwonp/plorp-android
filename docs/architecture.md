@@ -11,6 +11,7 @@ frontend) are submodules in `external/`; this repo holds everything Android.
 | main | `MainActivity` (SDLActivity): the plorpOS launcher | `libmain.so` |
 | `:game` | `GameService`, a bound service: the resident diatom | `libdiatom.so` |
 | `:muse` | `MuseService`, a foreground media service: Muse | `libmuse.so` |
+| `:video` | `VideoService`, a bound service: plorpOS's video player | `libvideo.so`, `libmpv.so` |
 
 A crash in a core ends `:game` only. The launcher sees the socket close, as on Linux.
 
@@ -34,6 +35,25 @@ state is written to a shared page (`run/input.shm`) that diatom's port polls.
         _Atomic uint32_t pointer;/* bit31 down, bits 16-30 x, 0-14 y; 15 bit, of the game surface */
         _Atomic uint32_t focus;  /* 1 when the game owns input */
     };
+
+`run/video.shm` is a second such page, for the video player: a reader takes
+the presses, so the two cannot share one.
+
+## Video
+
+One `:video` process plays one file, then ends, as plorpOS runs a child. The
+player is `src/video/` of plorpOS, its `main` on a thread; `native/video/`
+answers the few SDL calls it makes (`pd_sdl.c`, over EGL) and the pad and
+sound questions (`pd_video.c`). The launcher starts it with a session file and
+reads its status file, as on Linux (`pd_video_*` in `pd_bridge.h`).
+
+- Picture: MediaCodec to a GL texture without a copy, the CPU where the device
+  has no decoder. Sound: AAudio.
+- Screen: a layer over the menus and the game's (`VideoLink`).
+- Hidden, or plorp in the background: paused, and it stays so. The same when
+  another app takes the audio focus or the headset is pulled.
+- plorp dies: the player writes its place and ends. The player dies: the
+  launcher gets -1 and the place in the status file.
 
 ## Files
 
