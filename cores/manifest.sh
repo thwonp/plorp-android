@@ -2,7 +2,7 @@
 # Write cores/manifest.tsv from cores.tsv and the built cores in build/out (cores not built yet are left out).
 # BASE is the one place the download address is written; a row's url is relative to it.
 set -eu
-BASE=https://github.com/thwonp/plorp/releases/download/cores-1/ # planned release, not created yet
+BASE=https://github.com/thwonp/plorp-android/releases/download/cores-1/ # planned release, not created yet
 root=$(cd "$(dirname "$0")/.." && pwd); out=$root/build/out; m=$root/cores/manifest.tsv
 { echo "# plorp cores, written by cores/manifest.sh. Tab-separated. url is relative to base."
   printf 'base\t%s\n' "$BASE"

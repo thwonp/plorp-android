@@ -1,5 +1,5 @@
 # plorp cores, written by cores/manifest.sh. Tab-separated. url is relative to base.
-base	https://github.com/thwonp/plorp/releases/download/cores-1/
+base	https://github.com/thwonp/plorp-android/releases/download/cores-1/
 #id	file	version	url	size	sha256	license	source	commit
 fceumm	fceumm_libretro.so	236ccdf	fceumm_libretro.so	4491040	4f2c25ec0774db3cf54f6c73d69d3c53cea420ce763a9489f7072f30a0c72940	GPL-2.0-or-later	https://github.com/libretro/libretro-fceumm	236ccdfc911e84c60fea6b9d0699c2d440a8de14
 picodrive	picodrive_libretro.so	2.05-1890c29	picodrive_libretro.so	1948136	4f7ed4f3ece34bcee4811b24ba1fee6de2309ba4959ac96945a67442ae31e488	PicoDrive non-commercial	https://github.com/libretro/picodrive	1890c2932234c9d30f4cd3851d02228baae8f09e
