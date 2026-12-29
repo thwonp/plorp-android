@@ -58,6 +58,11 @@ bool pd_open_settings(pd_settings_page page);
 bool pd_is_home(void);                 /* the default home app is us */
 bool pd_has_files_access(void);
 
+/* Lists the storage there is in PD_FILES/run/volumes.tsv: path, name. */
+bool pd_volumes(void);
+/* Another plorp folder (P_CARD), and the app starts again: true is soon over. */
+bool pd_folder_set(const char *path);
+
 /* A gesture over a game (pd_touch.h's pd_touch: 1 three-finger tap, 2 pinch),
  * then cleared; the fd is readable while there is one. */
 int  pd_touch_take(void);

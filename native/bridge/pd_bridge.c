@@ -368,6 +368,8 @@ bool pd_app_info(const char *c)  { return call_str("appInfo", c); }
 int  pd_home_event(void)         { CALL(jint, 0, Int, "homeEvent", "()I"); }
 bool pd_open_settings(pd_settings_page p) { CALL(jboolean, false, Boolean, "openSettings", "(I)Z", (jint)p); }
 bool pd_is_home(void)            { CALL(jboolean, false, Boolean, "isHome", "()Z"); }
+bool pd_volumes(void)            { CALL(jboolean, false, Boolean, "volumes", "()Z"); }
+bool pd_folder_set(const char *p){ return call_str("folderSet", p); }
 bool pd_has_files_access(void)   { CALL(jboolean, false, Boolean, "hasFilesAccess", "()Z"); }
 int  pd_battery_percent(void)    { CALL(jint, -1, Int, "batteryPercent", "()I"); }
 bool pd_battery_charging(void)   { CALL(jboolean, false, Boolean, "batteryCharging", "()Z"); }

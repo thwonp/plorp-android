@@ -1,6 +1,7 @@
 package com.plorp.android;
 
 import android.Manifest;
+import android.app.ActivityManager;
 import android.app.role.RoleManager;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
@@ -17,9 +18,12 @@ import android.net.Uri;
 import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Environment;
+import android.os.Process;
 import android.os.SystemClock;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
+import android.os.storage.StorageManager;
+import android.os.storage.StorageVolume;
 import android.provider.Settings;
 import android.util.Log;
 import android.view.InputDevice;
@@ -187,6 +191,32 @@ final class Bridge {
         }
         return open(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.fromParts("package", ctx.getPackageName(), null)))
                 || open(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
+    }
+
+    /** Where the plorp folder may be, to PD_FILES/run/volumes.tsv: path, name. Internal storage first. Below Android 11
+     *  an app cannot write to a card by its path. */
+    static boolean volumes() {
+        StringBuilder t = new StringBuilder("/storage/emulated/0\tInternal\n");
+        if (Build.VERSION.SDK_INT >= 30)
+            for (StorageVolume v : ctx.getSystemService(StorageManager.class).getStorageVolumes()) {
+                File d = v.getDirectory();
+                if (v.isPrimary() || d == null || !Environment.MEDIA_MOUNTED.equals(v.getState())) continue;
+                String name = v.getDescription(ctx).replaceAll("\\s+", " ");
+                if (!name.contains("SD") && !name.contains("USB")) name = "SD Card (" + name + ")";    // the card's own label
+                t.append(d.getPath()).append('\t').append(name).append('\n');
+            }
+        try { AppsList.write(new File(Paths.FILES, "run/volumes.tsv"), t.toString().getBytes(StandardCharsets.UTF_8)); return true; }
+        catch (IOException e) { Log.w(TAG, "volumes", e); return false; }
+    }
+
+    /** Another plorp folder. Every process of ours has the old one: all of them start again. */
+    static boolean folderSet(String path) {
+        try { AppsList.write(Paths.CHOICE, path.getBytes(StandardCharsets.UTF_8)); }
+        catch (IOException e) { Log.w(TAG, "folder", e); return false; }
+        for (ActivityManager.RunningAppProcessInfo p : ctx.getSystemService(ActivityManager.class).getRunningAppProcesses())
+            if (p.pid != Process.myPid()) Process.killProcess(p.pid);
+        act.startActivity(Intent.makeRestartActivityTask(new ComponentName(ctx, MainActivity.class)));
+        return true;
     }
 
     static int batteryPercent() { return battery; }

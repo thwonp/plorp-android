@@ -78,7 +78,7 @@ reads its status file, as on Linux (`pd_video_*` in `pd_bridge.h`).
 
 | What | Where |
 |---|---|
-| Card root (`Roms/`, `Bios/`, `Saves/`, `Music/`, `Videos/`, ...) | `/storage/emulated/0/plorp` (needs All files access) |
+| Card root (`Roms/`, `Bios/`, `Saves/`, `Music/`, `Videos/`, ...) | the path in `PD_FILES/folder`, or `/storage/emulated/0/plorp` (needs All files access). A change restarts every process |
 | Private root `PD_FILES` | `/data/data/com.plorp.android/files` |
 | Resources, unpacked from assets per version | `PD_FILES/res` |
 | Downloaded cores (mode 0444) | `PD_FILES/cores` |

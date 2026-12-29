@@ -12,14 +12,23 @@ This page has what is different.
    removes its settings and cores.
 2. Allow files access when plorp asks (or **Allow Files Access** in the main
    menu).
-3. plorp then offers to become the home screen. Later it is under
+3. Choose the plorp folder: internal storage, or an SD card.
+4. plorp then offers to become the home screen. Later it is under
    **System Settings > Use as Home Screen**.
-4. Copy your games in. Start one; plorp offers to download its core (?).
+5. Copy your games in. Start one; plorp offers to download its core (?).
 
 ## Where files go
 
-Everything is in the `plorp` folder of the device's internal storage
-(`/sdcard/plorp`). plorp makes the folders at first start.
+Everything is in one folder. It starts as `plorp` on the device's internal
+storage (`/sdcard/plorp`); **System Settings > plorp Folder** changes it. plorp
+makes the folders in it.
+
+- **SD card:** choose `SD Card/plorp`, or any folder with **Browse**. Needs
+  Android 11 or later.
+- **A plorpOS card** works as it is: choose the card itself. Games, saves, BIOS
+  files and music are shared. Save states, favorites and settings are not.
+- Changing the folder moves nothing: copy your games and saves yourself.
+- Card out? plorp waits for it, then reads your games.
 
 | Folder | What |
 |---|---|
@@ -55,10 +64,10 @@ Everything is in the `plorp` folder of the device's internal storage
 | Press | Does |
 |---|---|
 | **Start**, on the shelves | menu |
-| **Guide** or Android **Back** | menu |
-| The same, held | game switcher (**Menu Hold** changes it) |
-| **Start**, then **Select** | menu; held, as above |
-| **Select** | Muse+, except during a game (**Select** row changes it) |
+| **Guide** or Android **Back** | the Apps shelf; in a game or a menu, the menu |
+| The same, held | game switcher |
+| **Start**, then **Select** | the same as **Guide**, held too |
+| **Select** | Muse+, except during a game |
 | **A / B** | open / back |
 | **X** | game details; on an app, its menu |
 | **Y** | favorite |
@@ -69,6 +78,11 @@ in a game.
 **Touch:** tap, drag, flick, swipe a menu row sideways to change it. A
 two-finger tap is **X** (?). A three-finger tap is **Select**. Pinch in opens
 the game switcher, spread closes it.
+
+**System Settings > Shortcuts** sets what Start, a Menu press, a Menu hold and
+Select do: `Menu`, `Apps`, `Switcher`, `Muse+` or `off`. Start and the Menu press
+count on the shelves only: in a game, Menu is always the menu. One of the four
+always opens the menu.
 
 **System Settings > Swap Buttons:** `off`, `A/B in menus`, or `A/B and X/Y`
 (menus and games; the One35's default).
