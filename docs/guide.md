@@ -26,7 +26,9 @@ makes the folders in it.
 - **SD card:** choose `SD Card/plorp`, or any folder with **Browse**. Needs
   Android 11 or later.
 - **A plorpOS card** works as it is: choose the card itself. Games, saves, BIOS
-  files and music are shared. Save states, favorites and settings are not.
+  files, music and save states are shared. Favorites and settings are not. A
+  save state loads where both use the same core: not on the Game Boy, Game Boy
+  Color and SNES shelves, unless the game runs on arqSNES in plorpOS.
 - Changing the folder moves nothing: copy your games and saves yourself.
 - Card out? plorp waits for it, then reads your games.
 
@@ -34,7 +36,8 @@ makes the folders in it.
 |---|---|
 | `Roms/<system>/` | games, one folder per system (`Roms/SNES/`, `Roms/PlayStation/`) |
 | `Bios/` | BIOS files: see [Supported systems](https://github.com/thwonp/plorpOS#supported-systems) |
-| `Saves/`, `States/` | game saves and save states |
+| `Saves/` | game saves |
+| `.userdata/shared/.tortos/` | save states (a hidden folder) |
 | `Music/`, `Audiobooks/`, `Podcasts/` | Muse+ |
 | `Videos/Movies/`, `Videos/TV Shows/` | Video |
 

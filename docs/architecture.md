@@ -85,7 +85,7 @@ reads its status file, as on Linux (`pd_video_*` in `pd_bridge.h`).
 | Sockets and temp files (`/tmp` on Linux) | `PD_FILES/run` |
 | Installed-app list and icons | `PD_FILES/apps` |
 | Settings db, userdata, caches, logs | `PD_FILES/userdata` |
-| Save states, their previews, the resume states | `States/<system>` on the card root: they outlive the app |
+| Save states, their previews, the resume states | `.userdata/shared/.tortos/<system>` on the card root, as on plorpOS: they outlive the app |
 
 `PLAT_TMP` is a compile-time string literal, `"/tmp"` by default and
 `PD_FILES/run` here, so `PLAT_TMP "/muse.sock"` works everywhere. Sockets keep

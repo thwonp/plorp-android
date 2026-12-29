@@ -32,7 +32,7 @@ copyright The FreeType Project (www.freetype.org).
    or build the APK anew.
 3. Run `zipalign -p 4` on the APK and sign it with a key of your own (`apksigner`). Android installs
    an APK with another key only after the old plorp is removed, and that removes its settings too:
-   the card folder (`Roms/`, `Saves/`, `States/`) stays.
+   the card folder (games, saves and save states) stays.
 
 The app doesn't check the library. It has to export `mpv_*` and
 `av_jni_set_java_vm`; `plorp_decoder_hook` may be missing.
