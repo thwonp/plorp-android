@@ -87,9 +87,10 @@ two-finger tap is **X** (?). A three-finger tap is **Select**. Pinch in opens
 the game switcher, spread closes it.
 
 **System Settings > Shortcuts** sets what Start, a Menu press, a Menu hold and
-Select do: `Menu`, `Apps`, `Switcher`, `Muse+` or `off`. Start and the Menu press
-count on the shelves only: in a game, Menu is always the menu. One of the four
-always opens the menu.
+Select do: `Menu`, `Apps`, `Switcher`, `Muse+` or `Off`. One of the four is always
+`Menu`: the last one can't be changed. The button that opened something closes it.
+In a game, Menu is always the menu, and Start and Select are the game's. A Menu
+press on `Apps` counts on the shelves only: elsewhere it is the menu.
 
 **System Settings > Quit** quits or restarts plorp, music too. As the home screen
 it always restarts.
