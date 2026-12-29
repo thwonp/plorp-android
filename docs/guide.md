@@ -12,7 +12,9 @@ This page has what is different.
    removes its settings and cores.
 2. Allow files access when plorp asks (or **Allow Files Access** in the main
    menu).
-3. Copy your games in. Start one; plorp offers to download its core (?).
+3. plorp then offers to become the home screen. Later it is under
+   **System Settings > Use as Home Screen**.
+4. Copy your games in. Start one; plorp offers to download its core (?).
 
 ## Where files go
 
@@ -34,7 +36,7 @@ Everything is in the `plorp` folder of the device's internal storage
 
 ## Cores
 
-**Game Settings > Cores**:
+**Game Settings > Core Downloader**:
 
 - **Get All for My Games** downloads what your games lack (?).
 - **A** on a core downloads or updates it; on an installed one, removes it.
