@@ -1,9 +1,5 @@
-<!-- A handheld: body, screen, d-pad, two buttons. -->
+<!-- plorpOS's shutdown orbs (anim_poweroff in plorpOS's main.c), in its proportions. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#F2EAD8" android:pathData="M26,36h56a8,8 0 0 1 8,8v20a8,8 0 0 1 -8,8h-56a8,8 0 0 1 -8,-8v-20a8,8 0 0 1 8,-8z" />
-    <path android:fillColor="#7B4FC9" android:pathData="M37,41h34v26h-34z" />
-    <path android:fillColor="#201430" android:pathData="M26,48h4v4h4v4h-4v4h-4v-4h-4v-4h4z" />
-    <path android:fillColor="#E4572E" android:pathData="M79,50a3,3 0 1 0 6,0a3,3 0 1 0 -6,0z" />
-    <path android:fillColor="#2E9E8F" android:pathData="M74,58a3,3 0 1 0 6,0a3,3 0 1 0 -6,0z" />
+    <path android:fillColor="#8A5CD6" android:pathData="M24.00,54a7.02,7.02 0 1 0 14.04,0a7.02,7.02 0 1 0 -14.04,0z M44.17,54a9.83,9.83 0 1 0 19.66,0a9.83,9.83 0 1 0 -19.66,0z M69.96,54a7.02,7.02 0 1 0 14.04,0a7.02,7.02 0 1 0 -14.04,0z" />
 </vector>
