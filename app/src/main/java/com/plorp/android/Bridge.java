@@ -197,16 +197,32 @@ final class Bridge {
      *  an app cannot write to a card by its path. */
     static boolean volumes() {
         StringBuilder t = new StringBuilder("/storage/emulated/0\tInternal\n");
-        if (Build.VERSION.SDK_INT >= 30)
-            for (StorageVolume v : ctx.getSystemService(StorageManager.class).getStorageVolumes()) {
-                File d = v.getDirectory();
-                if (v.isPrimary() || d == null || !Environment.MEDIA_MOUNTED.equals(v.getState())) continue;
-                String name = v.getDescription(ctx).replaceAll("\\s+", " ");
-                if (!name.contains("SD") && !name.contains("USB")) name = "SD Card (" + name + ")";    // the card's own label
-                t.append(d.getPath()).append('\t').append(name).append('\n');
+        StorageManager m = ctx.getSystemService(StorageManager.class);
+        if (Build.VERSION.SDK_INT >= 30) {
+            for (StorageVolume v : m.getStorageVolumes()) volume(t, v, v.getDirectory());
+        } else {
+            // Android 10 names no folder but ours on the card, and not every device lets an app write outside that one.
+            for (File f : ctx.getExternalFilesDirs(null)) {
+                int i = f == null ? -1 : f.getPath().indexOf("/Android/");
+                File d = i < 0 ? null : new File(f.getPath().substring(0, i));
+                StorageVolume v = d == null ? null : m.getStorageVolume(d);
+                if (v != null && writable(d)) volume(t, v, d);
             }
+        }
         try { AppsList.write(new File(Paths.FILES, "run/volumes.tsv"), t.toString().getBytes(StandardCharsets.UTF_8)); return true; }
         catch (IOException e) { Log.w(TAG, "volumes", e); return false; }
+    }
+
+    private static void volume(StringBuilder t, StorageVolume v, File d) {
+        if (v.isPrimary() || d == null || !Environment.MEDIA_MOUNTED.equals(v.getState())) return;
+        String name = v.getDescription(ctx).replaceAll("\\s+", " ");
+        if (!name.contains("SD") && !name.contains("USB")) name = "SD Card (" + name + ")";    // the card's own label
+        t.append(d.getPath()).append('\t').append(name).append('\n');
+    }
+
+    private static boolean writable(File d) {
+        try { return File.createTempFile(".plorp", null, d).delete(); }
+        catch (IOException e) { Log.i(TAG, "volumes: no writing to " + d); return false; }
     }
 
     /** Another plorp folder. Every process of ours has the old one: all of them start again. */

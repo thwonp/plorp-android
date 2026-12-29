@@ -23,8 +23,8 @@ Everything is in one folder. It starts as `plorp` on the device's internal
 storage (`/sdcard/plorp`); **System Settings > plorp Folder** changes it. plorp
 makes the folders in it.
 
-- **SD card:** choose `SD Card/plorp`, or any folder with **Browse**. Needs
-  Android 11 or later.
+- **SD card:** choose `SD Card/plorp`, or any folder with **Browse**. On
+  Android 10 a card is offered only if the device lets apps write to it.
 - **A plorpOS card** works as it is: choose the card itself. Games, saves, BIOS
   files, music and save states are shared. Favorites and settings are not. A
   save state loads where both use the same core: not on the Game Boy, Game Boy
