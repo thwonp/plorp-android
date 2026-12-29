@@ -54,6 +54,7 @@ Everything is in the `plorp` folder of the device's internal storage
 
 | Press | Does |
 |---|---|
+| **Start**, on the shelves | menu |
 | **Guide** or Android **Back** | menu |
 | The same, held | game switcher (**Menu Hold** changes it) |
 | **Start**, then **Select** | menu; held, as above |
