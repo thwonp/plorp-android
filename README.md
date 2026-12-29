@@ -88,7 +88,8 @@ The [guide](docs/guide.md) has the rest.
 - RG Vita: a very short sound drop in some game sessions.
 - 10-bit HEVC video is decoded in software on slower devices (One35, RG Vita).
   1080p is close to their limit.
-- Stock RG Rotate: no settings for closing or turning the screen.
+- Stock RG Rotate: what closing or turning the screen does is left to Android and
+  its own settings.
 - Downloads, video ones too, go on behind other apps only while Android lets
   plorp run. The rest comes when you open plorp again.
 - If Android closes the music player in the background, press play again (?).
