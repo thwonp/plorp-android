@@ -62,6 +62,9 @@ bool pd_has_files_access(void);
 bool pd_volumes(void);
 /* Another plorp folder (P_CARD), and the app starts again: true is soon over. */
 bool pd_folder_set(const char *path);
+/* Ends the app, its music too, or starts it again: as the home app always the
+ * second. True is soon over. */
+bool pd_leave(bool restart);
 
 /* A gesture over a game (pd_touch.h's pd_touch: 1 three-finger tap, 2 pinch),
  * then cleared; the fd is readable while there is one. */

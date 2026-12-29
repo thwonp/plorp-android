@@ -370,6 +370,7 @@ bool pd_open_settings(pd_settings_page p) { CALL(jboolean, false, Boolean, "open
 bool pd_is_home(void)            { CALL(jboolean, false, Boolean, "isHome", "()Z"); }
 bool pd_volumes(void)            { CALL(jboolean, false, Boolean, "volumes", "()Z"); }
 bool pd_folder_set(const char *p){ return call_str("folderSet", p); }
+bool pd_leave(bool restart)      { CALL(jboolean, false, Boolean, "leave", "(Z)Z", (jboolean)restart); }
 bool pd_has_files_access(void)   { CALL(jboolean, false, Boolean, "hasFilesAccess", "()Z"); }
 int  pd_battery_percent(void)    { CALL(jint, -1, Int, "batteryPercent", "()I"); }
 bool pd_battery_charging(void)   { CALL(jboolean, false, Boolean, "batteryCharging", "()Z"); }

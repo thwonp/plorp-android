@@ -29,7 +29,11 @@ makes the folders in it.
   files, music and save states are shared. Favorites and settings are not. A
   save state loads where both use the same core: not on the Game Boy, Game Boy
   Color and SNES shelves, unless the game runs on arqSNES in plorpOS.
-- Changing the folder moves nothing: copy your games and saves yourself.
+- Changing the folder can take your games (`Roms/`, `Bios/`), your saves (save
+  states too) or both along. A file that is already there stays in both places.
+  Stopped halfway, choose the folder again to go on. Music and videos stay where
+  they are: copy them yourself.
+- A FAT32 card holds no file over 4 GB: those stay behind.
 - Card out? plorp waits for it, then reads your games.
 
 | Folder | What |
@@ -86,6 +90,9 @@ the game switcher, spread closes it.
 Select do: `Menu`, `Apps`, `Switcher`, `Muse+` or `off`. Start and the Menu press
 count on the shelves only: in a game, Menu is always the menu. One of the four
 always opens the menu.
+
+**System Settings > Quit** quits or restarts plorp, music too. As the home screen
+it always restarts.
 
 **System Settings > Swap Buttons:** `off`, `A/B in menus`, or `A/B and X/Y`
 (menus and games; the One35's default).

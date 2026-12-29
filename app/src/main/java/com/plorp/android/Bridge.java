@@ -229,9 +229,19 @@ final class Bridge {
     static boolean folderSet(String path) {
         try { AppsList.write(Paths.CHOICE, path.getBytes(StandardCharsets.UTF_8)); }
         catch (IOException e) { Log.w(TAG, "folder", e); return false; }
+        return leave(true);
+    }
+
+    /** Ends every process of ours, and starts them again if asked. The home app always starts again. */
+    static boolean leave(boolean again) {
+        ctx.stopService(new Intent().setComponent(new ComponentName(ctx, "com.plorp.android.muse.MuseService")));
         for (ActivityManager.RunningAppProcessInfo p : ctx.getSystemService(ActivityManager.class).getRunningAppProcesses())
             if (p.pid != Process.myPid()) Process.killProcess(p.pid);
-        act.startActivity(Intent.makeRestartActivityTask(new ComponentName(ctx, MainActivity.class)));
+        if (again || isHome()) act.startActivity(Intent.makeRestartActivityTask(new ComponentName(ctx, MainActivity.class)));
+        else {
+            act.finishAndRemoveTask();
+            Process.killProcess(Process.myPid());
+        }
         return true;
     }
 
