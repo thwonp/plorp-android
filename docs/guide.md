@@ -70,6 +70,10 @@ the game switcher, spread closes it.
 **System Settings > Swap Buttons:** `off`, `A/B in menus`, or `A/B and X/Y`
 (menus and games; the One35's default).
 
+**X > Game Overrides > Controller** (PlayStation, on devices with a stick):
+`DualShock` gives the game both sticks, L3 and R3, for games that need them,
+such as Ape Escape (?). It applies the next time the game starts.
+
 ### By device
 
 | Device | Note |

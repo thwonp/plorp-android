@@ -19,7 +19,7 @@ player and a video player in one APK, for handhelds with built-in controls.
 - Can be your home screen (?), if you choose it in Android's settings.
 - RetroAchievements (?), Dreamcast and PSP games in `.chd` included.
 - Game settings: NES and Game Boy palettes, Color Correction, PSP Frame Skip,
-  swapped buttons.
+  a DualShock for PlayStation games (?), swapped buttons.
 
 ## Video
 
