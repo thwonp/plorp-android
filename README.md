@@ -4,7 +4,7 @@
 handhelds, as an Android app: the launcher, the emulators, the Muse+ music
 player and a video player in one APK, for handhelds with built-in controls.
 
-**Alpha.** It needs Android 10 or later (?) on a 64-bit ARM device.
+**Alpha.** It needs Android 10 or later on a 64-bit ARM device.
 **(?)** marks what no device has shown yet.
 
 ## What it does
@@ -16,6 +16,8 @@ player and a video player in one APK, for handhelds with built-in controls.
 - Plays music, audiobooks and podcasts, also while you play a game.
 - Plays movies and TV shows: see [Video](#video).
 - Shows your Android apps on a shelf. Hide the ones you don't want to see.
+- Keeps games and media in internal storage or on an SD card. Change the folder,
+  and it can move your games and saves along.
 - Can be your home screen (?), if you choose it in Android's settings.
 - RetroAchievements (?), Dreamcast and PSP games in `.chd` included.
 - Game settings: NES and Game Boy palettes, Color Correction, PSP Frame Skip,
@@ -43,23 +45,26 @@ All by simulated buttons and touch, with the sound off.
 | AYN Odin 2 Portal | 13 | every system, the video player |
 | MagicX One35 | 12 | every system, Video |
 | Anbernic RG Vita | 12 | every system, Video |
-| Anbernic RG Rotate, stock Android | 12 | partly |
+| Anbernic RG Rotate, stock Android | 12 | every system, Video; not the swivel |
+| MagicX Mini Zero 28, stock Android | 10 | partly: one NES game, SD card, moving games and saves |
 | Google Pixel 10a | 17 | partly; plorp isn't for phones yet |
 
 ## Controls
 
 | Press | Does |
 |---|---|
-| Guide, or Android Back | Menu |
+| Start, on the shelves | Menu |
+| Guide, or Android Back | Apps shelf; in a game or a menu, the menu |
 | The same, held | Game switcher |
-| Start, then Select | Menu |
-| The same, held | Game switcher |
+| Start, then Select | The same as Guide, held too |
 | Select, or three-finger tap | Muse+ (Select: not during a game) |
 | Pinch in | Game switcher |
 | Pinch out | Closes the game switcher |
 
 On the One35, the RG Vita and the stock RG Rotate, holding Back goes to Android's home
 screen: hold Start then Select instead.
+
+**System Settings > Shortcuts** changes what Start, Guide and Select do.
 
 **System Settings > Swap Buttons** swaps A/B in menus only, or A/B and X/Y
 everywhere (for a pad whose labels and buttons disagree; the One35's default).
@@ -69,7 +74,8 @@ The [guide](docs/guide.md) has the rest.
 ## Known limits
 
 - No on-screen controls, so it isn't for phones yet.
-- Games and media live in internal storage, not on an SD card.
+- On Android 10 an SD card works only if the device lets apps write to it.
+- A FAT32 card holds no file over 4 GB.
 - It doesn't launch games in other emulator apps.
 - Start reaches a game 0.15 seconds late, so that Start then Select can open
   the menu without the game noticing.
