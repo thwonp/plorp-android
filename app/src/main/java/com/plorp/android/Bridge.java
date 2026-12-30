@@ -44,6 +44,8 @@ final class Bridge {
 
     static native void nativeInputOpen(String path, boolean video);
     static native boolean nativeKey(int code, boolean down);
+    /** A character typed on a real keyboard. */
+    static native void nativeText(int c);
     static native void nativeAxes(float lx, float ly, float rx, float ry, float hx, float hy, float lt, float rt);
     static native void nativePointer(boolean down, float x, float y);
     /** When the touch about to go to SDL happened: SDL stamps it with when it came. */

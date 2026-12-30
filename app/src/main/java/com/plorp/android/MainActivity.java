@@ -258,6 +258,7 @@ public class MainActivity extends SDLActivity {
         }
         if (k == KeyEvent.KEYCODE_BACK || k == KeyEvent.KEYCODE_BUTTON_MODE) { if (e.getRepeatCount() == 0) back(down); return true; }
         if (e.getRepeatCount() == 0) Bridge.nativeKey(k, down);
+        if (down) Bridge.nativeText(e.getUnicodeChar());
         if (down && Bridge.nativeVideoFocus() && Bridge.debugSwitch("video")) return true;    // VideoTest: no launcher waits for the player
         boolean pad = KeyEvent.isGamepadButton(k) || (k >= KeyEvent.KEYCODE_DPAD_UP && k <= KeyEvent.KEYCODE_DPAD_RIGHT);
         if (pad && !SDLControllerManager.isDeviceSDLJoystick(e.getDeviceId())) {

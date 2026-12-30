@@ -94,8 +94,12 @@ Good to know:
      files to another folder. Otherwise the cart may go on from there, with the old save.
   3. In `Saves/Pico-8/cdata`, move `NAME.p8d.txt` away too, and take `.kept` off the
      other file's name.
-- Add favorites in Splore. In a cart started from the shelf, Favourite in PICO-8's own menu
-  closes PICO-8 (a fault in PICO-8 0.2.7). Your game save stays.
+- Splore's search opens a keyboard by itself. **Start** ("done") searches, **MENU** closes it,
+  and so does **B** once the field is empty.
+- For a cart that wants text: **MENU** in the game > **Keyboard**. **Start** sends the text
+  and Return. In most carts Return also opens PICO-8's own menu: choose Continue there.
+- With a real keyboard connected you can type on that while plorp's is open. Enter is "done".
+- Add favorites in Splore. A cart started from the shelf has no Favourite row in PICO-8's menu.
 - Saves, favorites and Splore's carts are in `Saves/Pico-8`. fake-08 uses the same
   game saves.
 - Picture and sound stand still while Splore downloads.

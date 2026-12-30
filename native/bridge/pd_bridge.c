@@ -160,6 +160,31 @@ JNIEXPORT jboolean JNICALL Java_com_plorp_android_Bridge_nativeKey(JNIEnv *e, jc
 	return JNI_TRUE;
 }
 
+/* Written by Android's UI thread, read by the launcher's; what does not fit is dropped. */
+static char             text[64];
+static _Atomic unsigned text_in, text_out;
+
+JNIEXPORT void JNICALL Java_com_plorp_android_Bridge_nativeText(JNIEnv *e, jclass c, jint ch)
+{
+	unsigned i = text_in;
+
+	(void)e; (void)c;
+	if (ch < ' ' || ch > '~' || i - text_out >= sizeof text) return;
+	text[i % sizeof text] = (char)ch;
+	text_in = i + 1;
+}
+
+int pd_text_take(void)
+{
+	unsigned i = text_out;
+	int ch;
+
+	if (i == text_in) return 0;
+	ch = text[i % sizeof text];
+	text_out = i + 1;
+	return ch;
+}
+
 static int16_t ax(float v)
 {
 	return v <= -1.f ? -32768 : v >= 1.f ? 32767 : (int16_t)(v * 32767.f);

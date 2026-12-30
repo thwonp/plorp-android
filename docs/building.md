@@ -29,7 +29,7 @@ Cores are built apart from the APK, in the host tree `cores`:
 - **Native PICO-8's core** is a repo of its own, not published yet, so not a submodule: clone it
   to `external/pico8-native-libretro`, which git ignores, and check out the commit it is tested at:
 
-      P8CORE=26adfab20ad0c6fee1216d464df179be63341712
+      P8CORE=c44b16c128355f248686297dbd8f09582ffdce32
 
   A plain build takes the clone as it is; `--committed` takes this commit, so change the line with
   each new one. Core and shim come from the same tree, and must: they share the save states' format.
