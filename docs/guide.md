@@ -45,7 +45,7 @@ makes the folders in it.
 | `Music/`, `Audiobooks/`, `Podcasts/` | Muse+ |
 | `Videos/Movies/`, `Videos/TV Shows/` | Video |
 
-- Games you copy while plorp is open: **MENU** on the shelf > **Rescan
+- Games you copy while plorp is open: **Start** on the shelf > **Rescan
   Folder**, or restart plorp.
 - **Network Services > Over The Hare** (?) takes games, music and books from a
   browser. Not videos.
@@ -54,7 +54,7 @@ makes the folders in it.
 
 **Game Settings > Core Downloader**:
 
-- **Get All for My Games** downloads what your games lack (?).
+- **Get All for My Games** downloads what your games lack.
 - **A** on a core downloads or updates it; on an installed one, removes it.
   Saves stay.
 - PSP's core comes with PPSSPP's own files, kept in `Bios/PPSSPP`. Leave them.
@@ -64,23 +64,23 @@ makes the folders in it.
 | Game Boy, Color, Advance | arqGBA, PokeDaisy (no Color Correction on its Game Boy and Color side) |
 | Nintendo DS | DSperate, PokeDaisy DS |
 | SNES | arqSNES |
-| PICO-8 | fake-08, or [native PICO-8](#native-pico-8) with your own files (?) |
+| PICO-8 | fake-08, or [native PICO-8](#native-pico-8) with your own files |
 
 ## Native PICO-8
 
-plorp can run the real PICO-8, with Splore, from your own copy (?). It is not part of
+plorp can run the real PICO-8, with Splore, from your own copy. It is not part of
 plorp: buy it from [Lexaloffle](https://www.lexaloffle.com/pico-8.php).
 
 1. Download PICO-8's **Raspberry Pi** version.
 2. Copy `pico8_64` and `pico8.dat` from it to `Bios/`.
 3. For Splore: open it on the PICO-8 shelf. It shows once `pico8_64` is there.
-4. For your carts: **MENU** on the shelf > **PICO-8 Defaults** > **Core** >
+4. For your carts: **Start** on the shelf > **PICO-8 Defaults** > **Core** >
    `Pico-8 Native`. `fake-08` stays the default.
 
 Good to know:
 
 - Save states work, but only on the device they were made on. After some updates of
-  plorp, Android or PICO-8 they stop working: the cart then starts normally, with its
+  plorp, Android or PICO-8 they can stop working: the cart then starts normally, with its
   game save. fake-08 has its own states. Splore has none, and there is no rewind.
 - A save state holds PICO-8's own data. Don't share states or attach them to a bug report.
 - If the game save on the card is newer than the state a cart would go on from, plorp says
@@ -98,12 +98,13 @@ Good to know:
   and so does **B** once the field is empty.
 - For a cart that wants text: **MENU** in the game > **Keyboard**. **Start** sends the text
   and Return. In most carts Return also opens PICO-8's own menu: choose Continue there.
-- With a real keyboard connected you can type on that while plorp's is open. Enter is "done".
+- With a real keyboard connected you can type on that while plorp's is open. Enter is "done" (?).
 - Add favorites in Splore. A cart started from the shelf has no Favourite row in PICO-8's menu.
 - Saves, favorites and Splore's carts are in `Saves/Pico-8`. fake-08 uses the same
   game saves.
-- Picture and sound stand still while Splore downloads.
-- Touch is PICO-8's mouse. One player only.
+- Picture and sound can stand still while Splore downloads (?).
+- In carts that use a mouse, touch is the mouse. Splore needs the buttons.
+- One player only.
 - PICO-8 0.2.7 was tried. Replace the files in `Bios/` to update it.
 
 ## Controls

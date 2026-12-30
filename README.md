@@ -11,8 +11,12 @@ player and a video player in one APK, for handhelds with built-in controls.
 
 - Plays your games from NES to PSP, with save states, resume, the game
   switcher, shaders, fast-forward and rewind.
-- Downloads emulator cores inside the app (?): one when you first need it, or
+- Downloads emulator cores inside the app: one when you first need it (?), or
   all your games need at once.
+- Runs PICO-8 carts with fake-08, or with the real PICO-8 and Splore if you copy
+  in the files of your own copy, bought from
+  [Lexaloffle](https://www.lexaloffle.com/pico-8.php). See
+  [Native PICO-8](docs/guide.md#native-pico-8).
 - Plays music, audiobooks and podcasts, also while you play a game.
 - Plays movies and TV shows: see [Video](#video).
 - Shows your Android apps on a shelf. Hide the ones you don't want to see.
@@ -76,6 +80,8 @@ The [guide](docs/guide.md) has the rest.
 - No on-screen controls, so it isn't for phones yet.
 - On Android 10 an SD card works only if the device lets apps write to it.
 - A FAT32 card holds no file over 4 GB.
+- Native PICO-8: save states can stop working after an update (the cart's own
+  saves stay), one player only, and touch does nothing in Splore.
 - It doesn't launch games in other emulator apps.
 - Start reaches a game 0.15 seconds late, so that Start then Select can open
   the menu without the game noticing.
