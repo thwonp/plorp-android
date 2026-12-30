@@ -79,9 +79,18 @@ plorp: buy it from [Lexaloffle](https://www.lexaloffle.com/pico-8.php).
 
 Good to know:
 
-- Save states work, but only on the device they were made on. An update of plorp,
-  Android or PICO-8 can end them: the cart then starts from its title. fake-08 has
-  its own. Splore has none, and there is no rewind.
+- Save states work, but only on the device they were made on. After some updates of
+  plorp, Android or PICO-8 they stop working: the cart then starts normally, with its
+  game save. fake-08 has its own states. Splore has none, and there is no rewind.
+- A save state holds PICO-8's own data. Don't share states or attach them to a bug report.
+- A state can bring back the game save from its time. If plorp then finds another one on
+  the card, it keeps that as `NAME.p8d.txt.kept` in `Saves/Pico-8/cdata`. A later one can
+  replace it, so copy it if you want it. To go back to it:
+  1. Quit the cart.
+  2. In `.userdata/shared/.tortos/Pico-8/pico8_native/`, move the cart's `.auto.state`
+     files to another folder. Otherwise the cart goes on from there, with the old save.
+  3. In `Saves/Pico-8/cdata`, move `NAME.p8d.txt` away too, and take `.kept` off the
+     other file's name.
 - Saves, favorites and Splore's carts are in `Saves/Pico-8`. fake-08 uses the same
   game saves.
 - Picture and sound stand still while Splore downloads.
