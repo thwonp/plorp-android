@@ -83,12 +83,14 @@ Good to know:
   plorp, Android or PICO-8 they stop working: the cart then starts normally, with its
   game save. fake-08 has its own states. Splore has none, and there is no rewind.
 - A save state holds PICO-8's own data. Don't share states or attach them to a bug report.
-- A state can bring back the game save from its time. If plorp then finds another one on
-  the card, it keeps that as `NAME.p8d.txt.kept` in `Saves/Pico-8/cdata`. A later one can
-  replace it, so copy it if you want it. To go back to it:
+- If the game save on the card is newer than the state a cart would go on from, plorp says
+  `Not loaded, but kept` and the cart starts normally, with the newer game save.
+- A slot you load yourself brings back the game save from its time. The one on the card is
+  first kept as `NAME.p8d.txt.kept` in `Saves/Pico-8/cdata`. A later one can replace it, so
+  copy it if you want it. To go back to it:
   1. Quit the cart.
   2. In `.userdata/shared/.tortos/Pico-8/pico8_native/`, move the cart's `.auto.state`
-     files to another folder. Otherwise the cart goes on from there, with the old save.
+     files to another folder. Otherwise the cart may go on from there, with the old save.
   3. In `Saves/Pico-8/cdata`, move `NAME.p8d.txt` away too, and take `.kept` off the
      other file's name.
 - Saves, favorites and Splore's carts are in `Saves/Pico-8`. fake-08 uses the same
