@@ -86,8 +86,9 @@ Good to know:
 - If the game save on the card is newer than the state a cart would go on from, plorp says
   `Not loaded, but kept` and the cart starts normally, with the newer game save.
 - A slot you load yourself brings back the game save from its time. The one on the card is
-  first kept as `NAME.p8d.txt.kept` in `Saves/Pico-8/cdata`. A later one can replace it, so
-  copy it if you want it. To go back to it:
+  first kept as `NAME.p8d.txt.kept` in `Saves/Pico-8/cdata`, once each time you play a cart:
+  the one from before the first slot you load. The next time can replace it, so copy it if
+  you want it. To go back to it:
   1. Quit the cart.
   2. In `.userdata/shared/.tortos/Pico-8/pico8_native/`, move the cart's `.auto.state`
      files to another folder. Otherwise the cart may go on from there, with the old save.
