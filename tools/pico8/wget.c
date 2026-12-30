@@ -19,6 +19,9 @@ int main(int c, char **v)
 	strcpy(slash ? slash + 1 : self, curl);
 	a[n++] = "curl"; a[n++] = "-sSL"; a[n++] = "--fail";
 	a[n++] = "--connect-timeout"; a[n++] = "10";
+	/* PICO-8 sets no limit, and gives up on a list after some 30 s without ending it here:
+	 * nothing for 30 s is the end, slow is not. */
+	a[n++] = "--speed-limit"; a[n++] = "1"; a[n++] = "--speed-time"; a[n++] = "30";
 	if (ca) { a[n++] = "--cacert"; a[n++] = ca; }
 	for (int i = 1; i < c && n < 29; i++) {
 		if (!strcmp(v[i], "-O") && i + 1 < c) { a[n++] = "-o"; a[n++] = v[++i]; }
