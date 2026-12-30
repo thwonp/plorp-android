@@ -39,6 +39,15 @@ state is written to a shared page (`run/input.shm`) that diatom's port polls.
 `run/video.shm` is a second such page, for the video player: a reader takes
 the presses, so the two cannot share one.
 
+## Native PICO-8
+
+The player's `pico8_64` is a glibc program in app data, which an app may map but not
+start. So the core starts glibc's loader from the native library folder, and that loads
+the rest: `Pico8.java` has the line, `tools/build-deps.sh pico8` the files,
+[pico8-licenses.md](pico8-licenses.md) what they are. PICO-8 is a child of `:game` and
+ends with it. Its `wget` is a link to `libp8wget.so`, made anew at each start because
+an install moves that folder.
+
 ## Video
 
 One `:video` process plays one file, then ends, as plorpOS runs a child. The

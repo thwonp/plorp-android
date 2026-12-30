@@ -30,6 +30,10 @@ Cores are built apart from the APK, in the host tree `cores`:
   moment with small ones from `native/standin`. `PD_STANDIN=p8` packs a test picture
   as `libpico8_native_libretro.so`, native PICO-8's core; without it there is none.
 - PICO-8 itself never goes into an APK: the build stops if one holds its files or a cart.
+- **A release with native PICO-8** also carries glibc's source, which the LGPL asks for: from
+  <https://snapshot.debian.org/package/glibc/2.31-13%2Bdeb11u11/>, `glibc_2.31-13+deb11u11.dsc`
+  (SHA-256 `eab21c7c387c0ebc54485974450b7ee0310ae7081f4cdb90b4591d6942e5c694`) and the two
+  archives it names with their checksums, about 18 MB, and `tools/pico8/patch-glibc.py`.
 - `tools/lab.env` holds the build host, the devices and the signing key's place:
   copy `tools/lab.env.example`. The key is a PKCS12 file with its password in a
   `.password` file beside it. Lose it and installed copies cannot be updated.

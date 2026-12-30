@@ -64,7 +64,28 @@ makes the folders in it.
 | Game Boy, Color, Advance | arqGBA, PokeDaisy (no Color Correction on its Game Boy and Color side) |
 | Nintendo DS | DSperate, PokeDaisy DS |
 | SNES | arqSNES |
-| PICO-8 | fake-08 |
+| PICO-8 | fake-08, or [native PICO-8](#native-pico-8) with your own files (?) |
+
+## Native PICO-8
+
+plorp can run the real PICO-8, with Splore, from your own copy (?). It is not part of
+plorp: buy it from [Lexaloffle](https://www.lexaloffle.com/pico-8.php).
+
+1. Download PICO-8's **Raspberry Pi** version.
+2. Copy `pico8_64` and `pico8.dat` from it to `Bios/`.
+3. For Splore: open it on the PICO-8 shelf. It shows once `pico8_64` is there.
+4. For your carts: **MENU** on the shelf > **PICO-8 Defaults** > **Core** >
+   `Pico-8 Native`. `fake-08` stays the default.
+
+Good to know:
+
+- No save states: a game that saves by itself keeps its saves, but plorp can't save
+  your place. Quit, or Android closing plorp, ends the game.
+- Saves, favorites and Splore's carts are in `Saves/Pico-8`. fake-08 uses the same
+  game saves.
+- Picture and sound stand still while Splore downloads.
+- Touch is PICO-8's mouse. One player only.
+- PICO-8 0.2.7 was tried. Replace the files in `Bios/` to update it.
 
 ## Controls
 
@@ -182,7 +203,7 @@ when headphones are pulled (?). It stays paused.
 | Wi-Fi and Bluetooth screens | the rows open Android's |
 | Power, sleep, brightness, clock, volume limit and audio output | Android's |
 | Network Services: SSH, Samba, Syncthing, Tailscale, updates | only Over The Hare |
-| Ports, native PICO-8 | not there; your Android apps have a shelf instead |
+| Ports | not there; your Android apps have a shelf instead |
 | Governor | not there |
 | Second screen, Video's Rotate, swivel settings | not there |
 | Stretch on some screens | every system starts at Aspect |

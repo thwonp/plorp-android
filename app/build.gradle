@@ -109,6 +109,10 @@ tasks.register('pdRes', Sync) {
     from("$projectDir/../cores/licenses") { into 'LICENSES' }
     from("$projectDir/../docs") { include 'video-licenses.md'; rename { 'VIDEO-LICENSES.md' } }
     from("$deps/licenses") { into 'LICENSES' }
+    if (p8) {
+        from("$projectDir/../docs") { include 'pico8-licenses.md'; rename { 'PICO8-LICENSES.md' } }
+        from("$deps/pico8/licenses") { into 'LICENSES' }
+    }
 }
 
 // Listing assets on a device is slow: ship the list.
