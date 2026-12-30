@@ -26,9 +26,17 @@ Cores are built apart from the APK, in the host tree `cores`:
   packages, changed by `tools/pico8/patch-glibc.py`, an SDL2 for it, and `tools/pico8`'s
   own two small programs. It needs `dpkg-deb` and `python3`. The APK has them only when it
   has the core.
+- **Native PICO-8's core** is a repo of its own, not published yet, so not a submodule: clone it
+  to `external/pico8-native-libretro`, which git ignores, and check out the commit it is tested at:
+
+      P8CORE=07ca4b6a41d94ea70f4c5182de6d7ae2a48d8063
+
+  A plain build takes the clone as it is; `--committed` takes this commit, so change the line with
+  each new one. Core and shim come from the same tree. Without the clone the build works and has
+  no native PICO-8.
 - `PD_STANDIN=main,diatom,muse` replaces libraries that do not compile at the
   moment with small ones from `native/standin`. `PD_STANDIN=p8` packs a test picture
-  as `libpico8_native_libretro.so`, native PICO-8's core; without it there is none.
+  as `libpico8_native_libretro.so` in place of native PICO-8's core.
 - PICO-8 itself never goes into an APK: the build stops if one holds its files or a cart.
 - **A release with native PICO-8** also carries glibc's source, which the LGPL asks for: from
   <https://snapshot.debian.org/package/glibc/2.31-13%2Bdeb11u11/>, `glibc_2.31-13+deb11u11.dsc`

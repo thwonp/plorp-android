@@ -19,7 +19,7 @@ What is included starts that copy on Android. In the APK this page is
 | `libp8sys.so`, `libp8wget.so` | plorp's (`tools/pico8/`) | | MIT |
 
 Texts: `COPYING.LGPLv2.1`, `glibc-copyright.txt` (glibc's own notices, from Debian's
-package) and `SDL2.txt`.
+package), `SDL2.txt` and `pico8-native-libretro.txt`.
 
 **The change to glibc**, by plorp on 2026-12-30: in `libpthread.so.0`, the three
 `set_robust_list` system calls are replaced by the answer ENOSYS, because Android ends

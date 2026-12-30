@@ -3,9 +3,10 @@
 # working tree and fetches it to build/plorp-<kind>.apk. PD_WHO picks the
 # tree there (default app). PD_STANDIN=main,diatom,muse builds native/standin's
 # version of a library whose own source does not compile at the moment; PD_STANDIN=p8
-# adds a test picture as native PICO-8's core.
-# --committed: the last commits of the three repositories, from a new tree there,
-# to build/plorp-<kind>-<three revisions>.apk: the build to hand around and test.
+# packs a test picture as native PICO-8's core.
+# Native PICO-8 is in the APK when external/pico8-native-libretro is there (docs/building.md).
+# --committed: the last commits of the repositories, PICO-8's core at the commit in docs/building.md,
+# from a new tree there, to build/plorp-<kind>-<their revisions>.apk: the build to hand around and test.
 # The revisions are in the APK (logcat, launcher.log, diatom.log: "build:"); a
 # "+" after one means files changed since that commit. The third-party libraries must exist: tools/build-deps.sh.
 set -euo pipefail
@@ -17,18 +18,26 @@ mkdir -p build   # the APK, and the log: $PD_WHO.log
 kind=${1:-debug}; task=assemble${kind^}
 [ "${2:-}" = --committed ] && clean=1 || clean=
 name=plorp-$kind
+p8=external/pico8-native-libretro p8pin=
+case ",${PD_STANDIN:-}," in *,p8,*) p8=;; *) [ -e $p8/.git ] || { p8=; echo "no external/pico8-native-libretro: a build without native PICO-8"; };; esac
+if [ -n "$p8" ] && [ -n "$clean" ]; then
+	p8pin=$(git show HEAD:docs/building.md | sed -n 's/^ *P8CORE=\([0-9a-f]\{40\}\)$/\1/p')
+	git -C $p8 cat-file -e "$p8pin^{commit}" || { echo "error: $p8 has no commit '$p8pin' (P8CORE in docs/building.md)"; exit 1; }
+fi
 revs=
-for r in . external/plorpOS external/diatom; do
-	h=$(git -C $r rev-parse --short=8 HEAD); [ $r = . ] && { n=plorp; top=$h; } || n=${r##*/}
+for r in . external/plorpOS external/diatom $p8; do
+	h=$(git -C $r rev-parse --short=8 HEAD); [ $r = "$p8" ] && [ -n "$clean" ] && h=${p8pin:0:8}
+	[ $r = . ] && { n=plorp; top=$h; } || n=${r##*/}
 	[ -n "$clean" ] || [ -z "$(git -C $r status --porcelain -uno --ignore-submodules=all)" ] || h=$h+
 	revs="$revs $n $h"
 done
 revs=${revs# }
 if [ -n "$clean" ]; then
-	export PD_WHO=commit-$top-$(date +%H%M%S); name=$name-$(for r in . external/plorpOS external/diatom; do git -C $r rev-parse --short=5 HEAD; done | paste -sd-)
+	export PD_WHO=commit-$top-$(date +%H%M%S); name=$name-$(for r in . external/plorpOS external/diatom; do git -C $r rev-parse --short=5 HEAD; done | paste -sd-)${p8pin:+-${p8pin:0:5}}
 	t=$PWD/build/$PD_WHO; mkdir -p "$t/tools"; cp tools/desk.sh tools/lab.env "$t/tools/"
 	git archive HEAD | tar -C "$t" -xm
 	for r in plorpOS diatom; do mkdir -p "$t/external/$r"; git -C external/$r archive HEAD | tar -C "$t/external/$r" -xm; done
+	[ -z "$p8" ] || { mkdir -p "$t/$p8"; git -C $p8 archive "$p8pin" | tar -C "$t/$p8" -xm; }
 	"$t/tools/desk.sh" sync 2>&1 | { grep -v "in the future" || true; }
 	echo "build tree: $PD_WHO, local copy $t"
 else
@@ -53,7 +62,7 @@ fi
 K="$PD_KEYSTORE"
 [ -r \"\$K\" ] && [ -r \"\${K%.p12}.password\" ] || { echo \"error: no signing key at \$K\"; exit 1; }
 export CMAKE_BUILD_PARALLEL_LEVEL=\$(nproc)
-\$G/bin/gradle --console=plain -q --max-workers=\$(nproc) -p app $task -Pdeps=\$HOME/plorp/deps/arm64 -Pkeystore=\"\$K\" -PkeyAlias='$PD_KEY_ALIAS' -Pstandin='${standin}' '-Prevs=$revs'
+\$G/bin/gradle --console=plain -q --max-workers=\$(nproc) -p app $task -Pdeps=\$HOME/plorp/deps/arm64 -Pkeystore=\"\$K\" -PkeyAlias='$PD_KEY_ALIAS' -Pstandin='${standin}' ${p8:+-Ppico8=1} '-Prevs=$revs'
 echo BUILD-OK" | tee "build/$PD_WHO.log" | { grep -E 'error|warning: unused|FAILED|undefined|^e:|wrong|^>|BUILD' || true; } | tail -40
 grep -q BUILD-OK "build/$PD_WHO.log"
 tools/desk.sh get "app/build/outputs/apk/$kind/plorp-$kind.apk" "build/$name.apk"

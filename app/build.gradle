@@ -11,7 +11,10 @@ def P = "$projectDir/../external/plorpOS"
 def gen = layout.buildDirectory.dir('pd').get().asFile
 def appVersion = '0.1.0'
 def standin = findProperty('standin') ?: ''
-def p8 = 'p8' in standin.split(';')   // native PICO-8's core, and with it all it runs on: only the stand-in so far
+// Native PICO-8: its core, and with that all it runs on. tools/build-apk.sh says with -Ppico8 that the core's repo is there.
+def p8src = file("$projectDir/../external/pico8-native-libretro")
+def p8real = findProperty('pico8') ? true : false
+def p8 = p8real || 'p8' in standin.split(';')   // or its stand-in
 
 android {
     namespace 'com.plorp.android'
@@ -30,7 +33,7 @@ android {
             targets 'main', 'diatom', 'muse', 'video'
             if (p8) targets 'pico8_native_libretro'
             arguments "-DPD_DEPS=$deps", "-DPD_PRIVATE=$priv", "-DPD_VERSION=$appVersion",
-                      "-DPD_STANDIN=$standin",
+                      "-DPD_STANDIN=$standin", "-DPD_PICO8=${p8real ? 'ON' : 'OFF'}",
                       '-DANDROID_STL=c++_static', '-DCMAKE_BUILD_TYPE=RelWithDebInfo'
         } }
     }
@@ -53,6 +56,16 @@ android {
     } }
 }
 
+// The core's shim runs inside PICO-8, so it is built for glibc, from the same source tree as the core.
+tasks.register('pdShim', Exec) {
+    def root = "$deps/pico8/sysroot", out = new File(gen, 'p8shim/libp8shim.so')
+    inputs.files(fileTree("$p8src/src")); outputs.file(out)
+    commandLine "${android.ndkDirectory}/toolchains/llvm/prebuilt/linux-x86_64/bin/clang", '--target=aarch64-linux-gnu', "--sysroot=$root",
+        '-fuse-ld=lld', '-std=gnu11', '-D_GNU_SOURCE', '-O2', '-Wall', '-Wextra', '-fPIC', '-shared', '-s', '-Wl,--no-undefined',
+        "-I$root/usr/include/SDL2", '-o', out.path, "$p8src/src/shim.c", '-ldl'
+    doFirst { out.parentFile.mkdirs() }
+}
+
 // Prebuilt libraries, and curl under a lib*.so name: the native library folder
 // is the only place an app may execute a file from.
 tasks.register('pdJni', Sync) {
@@ -60,6 +73,7 @@ tasks.register('pdJni', Sync) {
     from("$deps/lib") { include '*.so' }
     from("$deps/bin") { include 'curl'; rename { 'libcurlbin.so' } }
     if (p8) from("$deps/pico8/lib") { include 'libp8*.so' }
+    if (p8real) from(tasks.named('pdShim'))
     doFirst { if (p8 && !file("$deps/pico8/lib/libp8ld.so").exists()) throw new GradleException('no pico8 in deps: run tools/build-deps.sh pico8') }
 }
 
@@ -112,6 +126,7 @@ tasks.register('pdRes', Sync) {
     if (p8) {
         from("$projectDir/../docs") { include 'pico8-licenses.md'; rename { 'PICO8-LICENSES.md' } }
         from("$deps/pico8/licenses") { into 'LICENSES' }
+        if (p8real) from(p8src) { include 'LICENSE'; rename { 'pico8-native-libretro.txt' }; into 'LICENSES' }
     }
 }
 

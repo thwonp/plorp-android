@@ -17,6 +17,9 @@ local.properties
 # This lab: hosts, devices, keys (docs/building.md)
 tools/lab.env
 
+# native PICO-8's core, a clone until it is a submodule (docs/building.md)
+/external/pico8-native-libretro/
+
 # Kept local
 AGENTS.md
 CLAUDE.md

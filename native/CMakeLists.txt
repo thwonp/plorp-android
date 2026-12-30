@@ -1,6 +1,6 @@
 # libmain.so (the plorpOS launcher), libdiatom.so, libmuse.so and libvideo.so.
-# PD_STANDIN (main, diatom, muse; ;-separated): build native/standin's instead. p8: also native/standin/p8.c.
-# PD_DEBUG: with the hooks VideoTest needs. PD_DEPS: tools/build-deps.sh's output. PD_PRIVATE: a folder with ss_creds.h.
+# PD_STANDIN (main, diatom, muse; ;-separated): build native/standin's instead. p8: native/standin/p8.c as PICO-8's core.
+# PD_PICO8: external/pico8-native-libretro's core. PD_DEBUG: with the hooks VideoTest needs. PD_DEPS: tools/build-deps.sh's output. PD_PRIVATE: a folder with ss_creds.h.
 cmake_minimum_required(VERSION 3.22)
 project(plorp C CXX)
 set(CMAKE_C_STANDARD 11)
@@ -65,8 +65,13 @@ endif()
 target_compile_definitions(muse PRIVATE _GNU_SOURCE PLATFORM_ANDROID TORTOS_VERSION="${PD_VERSION}")
 target_include_directories(muse PRIVATE ${INC} ${P}/src/muse ${P}/src ${PD_DEPS}/include)
 
-# ---- native PICO-8's core: only a stand-in so far ----
+# ---- native PICO-8's core, when its repo is there. Its other half, the shim, is glibc's: app/build.gradle ----
 if("p8" IN_LIST PD_STANDIN)
 	add_library(pico8_native_libretro SHARED standin/p8.c)
 	target_include_directories(pico8_native_libretro PRIVATE ${EXT}/diatom/src)
+elseif(PD_PICO8)
+	add_library(pico8_native_libretro SHARED ${EXT}/pico8-native-libretro/src/core.c)
+	target_compile_definitions(pico8_native_libretro PRIVATE _GNU_SOURCE)
+	target_compile_options(pico8_native_libretro PRIVATE -Wall -Wextra -fvisibility=hidden)
+	target_link_libraries(pico8_native_libretro PRIVATE dl)
 endif()
