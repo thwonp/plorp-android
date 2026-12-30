@@ -10,6 +10,11 @@ def ksPass = ks ? new File(ks.path.replaceFirst(/\.p12$/, '.password')).text.tri
 def P = "$projectDir/../external/plorpOS"
 def gen = layout.buildDirectory.dir('pd').get().asFile
 def appVersion = '0.1.0'
+def standin = findProperty('standin') ?: ''
+// Native PICO-8: its core, and with that all it runs on. tools/build-apk.sh says with -Ppico8 that the core's repo is there.
+def p8src = file("$projectDir/../external/pico8-native-libretro")
+def p8real = findProperty('pico8') ? true : false
+def p8 = p8real || 'p8' in standin.split(';')   // or its stand-in
 
 android {
     namespace 'com.plorp.android'
@@ -26,8 +31,9 @@ android {
         ndk { abiFilters 'arm64-v8a' }
         externalNativeBuild { cmake {
             targets 'main', 'diatom', 'muse', 'video'
+            if (p8) targets 'pico8_native_libretro'
             arguments "-DPD_DEPS=$deps", "-DPD_PRIVATE=$priv", "-DPD_VERSION=$appVersion",
-                      "-DPD_STANDIN=${findProperty('standin') ?: ''}",
+                      "-DPD_STANDIN=$standin", "-DPD_PICO8=${p8real ? 'ON' : 'OFF'}",
                       '-DANDROID_STL=c++_static', '-DCMAKE_BUILD_TYPE=RelWithDebInfo'
         } }
     }
@@ -40,7 +46,7 @@ android {
     }
     buildFeatures { aidl true; buildConfig true }
     externalNativeBuild { cmake { path '../native/CMakeLists.txt'; version '3.22.1' } }
-    packagingOptions { jniLibs { useLegacyPackaging true } }
+    packagingOptions { jniLibs { useLegacyPackaging true; keepDebugSymbols += '**/libp8*.so' } }   // libp8*: as built, not stripped again
     androidResources { noCompress 'ttf', 'png' }
     lint { checkReleaseBuilds false; abortOnError false }
     sourceSets { main {
@@ -50,12 +56,36 @@ android {
     } }
 }
 
+// The core's shim runs inside PICO-8, so it is built for glibc, from the same source tree as the core.
+tasks.register('pdShim', Exec) {
+    def root = "$deps/pico8/sysroot", out = new File(gen, 'p8shim/libp8shim.so')
+    inputs.files(fileTree("$p8src/src")); outputs.file(out)
+    commandLine "${android.ndkDirectory}/toolchains/llvm/prebuilt/linux-x86_64/bin/clang", '--target=aarch64-linux-gnu', "--sysroot=$root",
+        '-fuse-ld=lld', '-std=gnu11', '-D_GNU_SOURCE', '-O2', '-Wall', '-Wextra', '-fPIC', '-shared', '-s', '-Wl,--no-undefined',
+        '-fno-stack-protector', '-Wl,-z,now',   // state.c needs both: its Makefile says why
+        "-I$root/usr/include/SDL2", '-o', out.path, "$p8src/src/shim.c", "$p8src/src/state.c", '-ldl'
+    doFirst { out.parentFile.mkdirs() }
+}
+
 // Prebuilt libraries, and curl under a lib*.so name: the native library folder
 // is the only place an app may execute a file from.
 tasks.register('pdJni', Sync) {
     into new File(gen, 'jni/arm64-v8a')
     from("$deps/lib") { include '*.so' }
     from("$deps/bin") { include 'curl'; rename { 'libcurlbin.so' } }
+    if (p8) from("$deps/pico8/lib") { include 'libp8*.so' }
+    if (p8real) from(tasks.named('pdShim'))
+    doFirst { if (p8 && !file("$deps/pico8/lib/libp8ld.so").exists()) throw new GradleException('no pico8 in deps: run tools/build-deps.sh pico8') }
+}
+
+// PICO-8 is the player's own: never its program, its data or a cart in an APK.
+android.applicationVariants.configureEach { v ->
+    v.packageApplicationProvider.configure { doLast {
+        v.outputs.each { o -> new java.util.zip.ZipFile(o.outputFile).withCloseable { z ->
+            def bad = z.entries().collect { it.name }.findAll { it =~ /(?i)pico8_(64|dyn|gpio)|pico8\.dat|\.p8(\.png)?$/ }
+            if (bad) throw new GradleException("wrong: PICO-8's files in the APK: $bad")
+        } }
+    } }
 }
 
 // The shelves: plorpOS's list, and the DS and PSP lines the Rotate's list has.
@@ -94,6 +124,11 @@ tasks.register('pdRes', Sync) {
     from("$projectDir/../cores/licenses") { into 'LICENSES' }
     from("$projectDir/../docs") { include 'video-licenses.md'; rename { 'VIDEO-LICENSES.md' } }
     from("$deps/licenses") { into 'LICENSES' }
+    if (p8) {
+        from("$projectDir/../docs") { include 'pico8-licenses.md'; rename { 'PICO8-LICENSES.md' } }
+        from("$deps/pico8/licenses") { into 'LICENSES' }
+        if (p8real) from(p8src) { include 'LICENSE'; rename { 'pico8-native-libretro.txt' }; into 'LICENSES' }
+    }
 }
 
 // Listing assets on a device is slow: ship the list.

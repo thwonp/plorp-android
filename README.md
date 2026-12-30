@@ -107,3 +107,4 @@ plorpOS that are for non-commercial use only, and two of the cores it downloads
 - [How it works](docs/architecture.md)
 - [Core licenses](cores/LICENSES.md)
 - [Video player licenses](docs/video-licenses.md)
+- [Native PICO-8 licenses](docs/pico8-licenses.md)

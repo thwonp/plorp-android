@@ -1,10 +1,11 @@
 #!/bin/bash
 # Third-party native libraries for arm64 Android, from pinned upstream sources.
-#   build-deps.sh [sdl] [curl] [ffmpeg] [sqlite] [video]     default: all
+#   build-deps.sh [sdl] [curl] [ffmpeg] [sqlite] [video] [pico8]     default: all
 # Runs on the build host (needs ANDROID_NDK_HOME and cmake, which tools/desk.sh sets).
 # Result: ~/plorp/deps/arm64/{include,lib,bin,licenses}. FFmpeg is LGPL 3 and
 # linked dynamically; Mbed TLS is static inside libavformat.so and curl.
 # The video player has an FFmpeg of its own, inside libmpv.so.
+# pico8: what native PICO-8 runs on, a glibc and an SDL2 of its own, in arm64/pico8/{lib,licenses,sysroot}.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 : "${ANDROID_NDK_HOME:?}"
@@ -15,9 +16,13 @@ TC=$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin
 CC=$TC/aarch64-linux-android$API-clang
 PAGE=-Wl,-z,max-page-size=16384
 
-fetch() { # file sha256 url
-	[ -s "$DL/$1" ] || { curl -sSfL --max-time 600 -o "$DL/$1.part" "$3" && mv "$DL/$1.part" "$DL/$1"; }
+get() { # file sha256 url [second url]
+	[ -s "$DL/$1" ] || { { curl -sSfL --max-time 600 -o "$DL/$1.part" "$3" || curl -sSfL --max-time 600 -o "$DL/$1.part" "${4:-$3}"; } &&
+		mv "$DL/$1.part" "$DL/$1"; }
 	echo "$2  $DL/$1" | sha256sum -c --quiet -
+}
+fetch() { # as get, and unpacked
+	get "$@"
 	mkdir -p "$B/src"; tar -C "$B/src" -xf "$DL/$1"
 }
 cm() { # name srcdir options...
@@ -251,10 +256,58 @@ video() {
 	unset PKG_CONFIG_LIBDIR
 }
 
+# Debian 11's glibc 2.31: new enough for PICO-8 (2.29), older than two calls Android refuses (rseq 2.35, clone3 2.34).
+# The APK's files get lib*.so names: the loader goes by SONAME. docs/pico8-licenses.md names the sources.
+pico8() {
+	local N=$B/pico8 S=$B/pico8/sysroot D=pool/main l t so
+	mkdir -p "$S" "$N/lib" "$N/licenses"
+	deb() { # path sha256
+		get "${1##*/}" "$2" "http://deb.debian.org/debian/$D/$1" "https://snapshot.debian.org/archive/debian/20240901T000000Z/$D/$1"
+		dpkg-deb -x "$DL/${1##*/}" "$S"
+	}
+	deb g/glibc/libc6_2.31-13+deb11u11_arm64.deb baaa9aa184e2f21738c5819055e6740cc5b22f198e3f416e33f82b40ff6933d8
+	deb g/glibc/libc6-dev_2.31-13+deb11u11_arm64.deb 28d478134722dcd4b0bd2045a199301d18713bf95947b9fce66634e7aeacab2e
+	deb g/gcc-10/libgcc-10-dev_10.2.1-6_arm64.deb 80fc73d339ada2e194175afe83cd89014565242153b6e3c2128849d8817da367
+	deb g/gcc-10/libgcc-s1_10.2.1-6_arm64.deb e2fcdb378d3c1ad1bcb64d4fb6b37aab44011152beca12a4944f435a2582df1f
+	deb l/linux/linux-libc-dev_5.10.223-1_arm64.deb 8b6374a64412d33eac61d74f77b8f932da4b8a707ea8a614791e2a35b8917618
+	# -dev's links are absolute: into the sysroot, and so that it can move
+	find "$S" -type l | while read -r l; do t=$(readlink "$l"); case $t in /*) ln -srfn "$S$t" "$l";; esac; done
+
+	# Nothing but the dummy drivers: the shim takes picture and sound, and gives the buttons.
+	get SDL2-2.32.10.tar.gz 5f5993c530f084535c65a6879e9b26ad441169b3e25d789d83287040a9ca5165 \
+		https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10.tar.gz
+	mkdir -p "$B/p8src"; tar -C "$B/p8src" -xf "$DL/SDL2-2.32.10.tar.gz"
+	{ P8_SYSROOT=$S P8_CLANG=$TC cmake -G Ninja -S "$B/p8src/SDL2-2.32.10" -B "$B/p8sdl" -DCMAKE_TOOLCHAIN_FILE="$HERE/pico8/toolchain.cmake" \
+		-DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$S/usr" -DCMAKE_INSTALL_LIBDIR=lib -DSDL_STATIC=OFF -DSDL_TEST=OFF \
+		-DSDL_X11=OFF -DSDL_WAYLAND=OFF -DSDL_KMSDRM=OFF -DSDL_OPENGL=OFF -DSDL_OPENGLES=OFF -DSDL_VULKAN=OFF \
+		-DSDL_ALSA=OFF -DSDL_PULSEAUDIO=OFF -DSDL_PIPEWIRE=OFF -DSDL_JACK=OFF -DSDL_SNDIO=OFF -DSDL_OSS=OFF \
+		-DSDL_DUMMYVIDEO=ON -DSDL_DUMMYAUDIO=ON -DSDL_OFFSCREEN=OFF -DSDL_LIBUDEV=OFF -DSDL_DBUS=OFF -DSDL_IBUS=OFF \
+		-DSDL_HIDAPI=OFF -DSDL_JOYSTICK=OFF -DSDL_HAPTIC=OFF -DSDL_SENSOR=OFF &&
+	  P8_SYSROOT=$S P8_CLANG=$TC cmake --build "$B/p8sdl" -j"$J" && cmake --install "$B/p8sdl"; } > "$B/pico8-sdl.log" 2>&1 ||
+		{ tail -30 "$B/pico8-sdl.log"; exit 1; }
+
+	t=$S/lib/aarch64-linux-gnu
+	cp -L "$t/ld-linux-aarch64.so.1" "$N/lib/libp8ld.so"
+	cp -L "$t/libc.so.6" "$N/lib/libp8c.so"; cp -L "$t/libm.so.6" "$N/lib/libp8m.so"; cp -L "$t/libdl.so.2" "$N/lib/libp8dl.so"
+	python3 "$HERE/pico8/patch-glibc.py" "$t/libpthread.so.0" "$N/lib/libp8pthread.so" 3
+	"$TC/llvm-strip" --strip-unneeded -o "$N/lib/libp8sdl.so" "$S/usr/lib/libSDL2-2.0.so.0"
+	"$TC/clang" --target=aarch64-linux-gnu --sysroot="$S" -fuse-ld=lld -O2 -Wall -Wextra -Werror -shared -fPIC -s \
+		-o "$N/lib/libp8sys.so" "$HERE/pico8/sys.c"
+	"$CC" -O2 -Wall -Wextra -Werror -pie -s "$PAGE" -o "$N/lib/libp8wget.so" "$HERE/pico8/wget.c"
+	# The loader matches these names to what PICO-8 asks for.
+	for so in ld:ld-linux-aarch64.so.1 c:libc.so.6 m:libm.so.6 dl:libdl.so.2 pthread:libpthread.so.0 sdl:libSDL2-2.0.so.0; do
+		"$TC/llvm-readelf" -d "$N/lib/libp8${so%%:*}.so" | grep -qF "soname: [${so#*:}]" || { echo "!! libp8${so%%:*}.so is not ${so#*:}" >&2; exit 1; }
+	done
+	cp "$S/usr/share/doc/libc6/copyright" "$N/licenses/glibc-copyright.txt"
+	[ ! -e "$OUT/pico8" ] || mv "$OUT/pico8" "$B/pico8-before"
+	mv "$N" "$OUT/pico8"
+	echo "built pico8"
+}
+
 TTF_SHA=0b2bf1e7b6568adbdbc9bb924643f79d9dedafe061fa1ed687d1d9ac4e453bfd
-for p in ${@:-sdl curl ffmpeg sqlite video}; do case $p in sdl) sdl;; curl) curl_;; ffmpeg) ffmpeg;; sqlite) sqlite;; video) video;; *) echo "unknown: $p"; exit 2;; esac; done
-for f in "$OUT"/lib/*.so "$OUT/bin/curl"; do
+for p in ${@:-sdl curl ffmpeg sqlite video pico8}; do case $p in sdl) sdl;; curl) curl_;; ffmpeg) ffmpeg;; sqlite) sqlite;; video) video;; pico8) pico8;; *) echo "unknown: $p"; exit 2;; esac; done
+for f in "$OUT"/lib/*.so "$OUT/bin/curl" "$OUT"/pico8/lib/*.so; do
 	[ -e "$f" ] || continue
-	"$TC/llvm-readelf" -lW "$f" | awk '$1=="LOAD" && $NF!="0x4000"{bad=1} END{exit bad}' || { echo "!! not 16 KB aligned: $f" >&2; exit 1; }
+	"$TC/llvm-readelf" -lW "$f" | awk '$1=="LOAD" && $NF!="0x4000" && $NF!="0x10000"{bad=1} END{exit bad}' || { echo "!! not 16 KB aligned: $f" >&2; exit 1; }
 done
 echo "deps ready: $OUT"

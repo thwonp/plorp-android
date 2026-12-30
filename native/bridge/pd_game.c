@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/resource.h>
 #include <unistd.h>
 
 #include "pd_crash.h"
@@ -67,6 +68,7 @@ JNIEXPORT jboolean JNICALL J(nativeStart)(JNIEnv *e, jclass c, jobjectArray args
 	for (i = 0; i < 4; i++) d[i] = (*e)->GetStringUTFChars(e, (*e)->GetObjectArrayElement(e, dirs, i), NULL);
 	crash_catch();
 	pd_pvr_settings();
+	setrlimit(RLIMIT_CORE, &(struct rlimit) { 0, 0 });   /* native PICO-8 inherits it: no core file in the player's folder */
 	cfg.argc = n;
 	cfg.argv = argv;
 	cfg.input_shm = d[0];
