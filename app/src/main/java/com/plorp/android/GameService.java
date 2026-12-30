@@ -47,6 +47,7 @@ public class GameService extends Service {
         try (FileOutputStream o = new FileOutputStream(logs + "/diatom.log", true)) {
             o.write((Paths.BUILD + "\n").getBytes(StandardCharsets.UTF_8));
         } catch (IOException e) { Log.w("plorp", "diatom.log", e); }
+        Pico8.prepare(getApplicationInfo().nativeLibraryDir);
         nativeStart(new String[] {"diatom", "--socket", run + "/diatom.sock", "--cores", Paths.FILES + "/cores",
                         "--system", Paths.CARD + "/Bios", "--save", Paths.CARD + "/Saves", "--host-menu"},
                 new String[] {run + "/input.shm", logs + "/diatom.log", run, Paths.FILES + "/userdata"});
