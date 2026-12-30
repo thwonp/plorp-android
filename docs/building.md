@@ -29,11 +29,12 @@ Cores are built apart from the APK, in the host tree `cores`:
 - **Native PICO-8's core** is a repo of its own, not published yet, so not a submodule: clone it
   to `external/pico8-native-libretro`, which git ignores, and check out the commit it is tested at:
 
-      P8CORE=07ca4b6a41d94ea70f4c5182de6d7ae2a48d8063
+      P8CORE=0ebbd549b636b963d5c426bab78eb2154bbeae0e
 
   A plain build takes the clone as it is; `--committed` takes this commit, so change the line with
-  each new one. Core and shim come from the same tree. Without the clone the build works and has
-  no native PICO-8.
+  each new one. Core and shim come from the same tree, and must: they share the save states' format.
+  Any other shim, glibc, SDL2 or PICO-8 makes the states players have unusable. Without the clone
+  the build works and has no native PICO-8.
 - `PD_STANDIN=main,diatom,muse` replaces libraries that do not compile at the
   moment with small ones from `native/standin`. `PD_STANDIN=p8` packs a test picture
   as `libpico8_native_libretro.so` in place of native PICO-8's core.

@@ -79,8 +79,9 @@ plorp: buy it from [Lexaloffle](https://www.lexaloffle.com/pico-8.php).
 
 Good to know:
 
-- No save states: a game that saves by itself keeps its saves, but plorp can't save
-  your place. Quit, or Android closing plorp, ends the game.
+- Save states work, but only on the device they were made on. An update of plorp,
+  Android or PICO-8 can end them: the cart then starts from its title. fake-08 has
+  its own. Splore has none, and there is no rewind.
 - Saves, favorites and Splore's carts are in `Saves/Pico-8`. fake-08 uses the same
   game saves.
 - Picture and sound stand still while Splore downloads.

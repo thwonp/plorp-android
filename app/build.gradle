@@ -62,7 +62,8 @@ tasks.register('pdShim', Exec) {
     inputs.files(fileTree("$p8src/src")); outputs.file(out)
     commandLine "${android.ndkDirectory}/toolchains/llvm/prebuilt/linux-x86_64/bin/clang", '--target=aarch64-linux-gnu', "--sysroot=$root",
         '-fuse-ld=lld', '-std=gnu11', '-D_GNU_SOURCE', '-O2', '-Wall', '-Wextra', '-fPIC', '-shared', '-s', '-Wl,--no-undefined',
-        "-I$root/usr/include/SDL2", '-o', out.path, "$p8src/src/shim.c", '-ldl'
+        '-fno-stack-protector', '-Wl,-z,now',   // state.c needs both: its Makefile says why
+        "-I$root/usr/include/SDL2", '-o', out.path, "$p8src/src/shim.c", "$p8src/src/state.c", '-ldl'
     doFirst { out.parentFile.mkdirs() }
 }
 
