@@ -37,6 +37,8 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.nio.file.Files;
 
 /** The launcher (libmain.so, on SDL's thread), and everything the game needs
@@ -83,7 +85,7 @@ public class MainActivity extends SDLActivity {
             getWindow().setDecorFitsSystemWindows(false);
             // Stick events at once, not gathered up until the next frame.
             getWindow().getDecorView().requestUnbufferedDispatch(InputDevice.SOURCE_CLASS_JOYSTICK);
-        }
+        } else unbuffered29();
         immersive();
     }
 
@@ -321,7 +323,25 @@ public class MainActivity extends SDLActivity {
         return x != 0 || b < 0 ? x : e.getAxisValue(b);
     }
 
+    /** Android 10 has no request for the stick, only the switch behind the one for touch, which each lifted finger turns
+     *  off: turned on again with every stick event. Found by reflection twice over, as Android 10 hides it from the plain kind. */
+    private Field mUnbuffered;
+
+    private void unbuffered29() {
+        try {
+            Method find = Class.class.getDeclaredMethod("getDeclaredField", String.class);
+            mUnbuffered = (Field) find.invoke(Class.forName("android.view.ViewRootImpl"), "mUnbufferedInputDispatch");
+            mUnbuffered.setAccessible(true);
+        } catch (ReflectiveOperationException | RuntimeException x) { mUnbuffered = null; Log.w(TAG, "stick: buffered", x); }
+    }
+
+    private void unbuffer() {
+        try { mUnbuffered.setBoolean(getWindow().getDecorView().getParent(), true); }
+        catch (ReflectiveOperationException | RuntimeException x) { mUnbuffered = null; Log.w(TAG, "stick: buffered", x); }
+    }
+
     @Override public boolean dispatchGenericMotionEvent(MotionEvent e) {
+        if (mUnbuffered != null && e.isFromSource(InputDevice.SOURCE_JOYSTICK)) unbuffer();
         if (!mBrokenLibraries && e.isFromSource(InputDevice.SOURCE_JOYSTICK) && e.getAction() == MotionEvent.ACTION_MOVE)
             Bridge.nativeAxes(e.getAxisValue(MotionEvent.AXIS_X), e.getAxisValue(MotionEvent.AXIS_Y),
                     e.getAxisValue(MotionEvent.AXIS_Z), e.getAxisValue(MotionEvent.AXIS_RZ),

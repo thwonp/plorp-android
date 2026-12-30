@@ -11,6 +11,7 @@
 
 #include "pd_crash.h"
 #include "pd_diatom.h"
+#include "pd_pvr.h"
 
 static pthread_mutex_t mu = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t cv = PTHREAD_COND_INITIALIZER;
@@ -65,6 +66,7 @@ JNIEXPORT jboolean JNICALL J(nativeStart)(JNIEnv *e, jclass c, jobjectArray args
 	argv[n] = NULL;
 	for (i = 0; i < 4; i++) d[i] = (*e)->GetStringUTFChars(e, (*e)->GetObjectArrayElement(e, dirs, i), NULL);
 	crash_catch();
+	pd_pvr_settings();
 	cfg.argc = n;
 	cfg.argv = argv;
 	cfg.input_shm = d[0];

@@ -1,0 +1,15 @@
+--- a/gfx/gl/resources.c
++++ b/gfx/gl/resources.c
+@@ -903,6 +903,12 @@
+ 		return;
+ 	}
+ 	gglSync(d);
++	// A new framebuffer for each read: PowerVR (GE8300, driver 1.11) can move a texture's memory, and reading
++	// through a framebuffer made before that crashes in the driver.
++	if (t->framebuffer) {
++		d->gl.DeleteFramebuffers(1, &t->framebuffer);
++		t->framebuffer = 0;
++	}
+ 	gglTextureFramebuffer(d, t);
+ 	GLenum format, type;
+ 	int bytes = gfxFormatBytes(t->format);

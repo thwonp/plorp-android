@@ -1,0 +1,67 @@
+--- a/src/shaders/draw.frag
++++ b/src/shaders/draw.frag
+@@ -31,7 +31,7 @@
+ // compare is against noise. From bit 4 up: the coverage model's modes (coverFlags).
+ layout(constant_id = 4) const uint FLAGS = 0u;
+ // 1: DYNAMIC. 2: Shader Accuracy Fast (SIMPLE), which does the combiner and perspective in the GPU's
+-// floats with no dither. 4: FLE, where the GPU's sampler samples the tiles it can wrap and filter.
++// floats. 4: FLE, where the GPU's sampler samples the tiles it can wrap and filter.
+ // Bits 3-4: the texture filter (0 the RDP's, 1 all four texels, 2 none).
+ layout(constant_id = 5) const uint VARIANT = 0u;
+ const bool DYNAMIC = (VARIANT & 1u) != 0u;
+@@ -377,7 +377,8 @@
+ 	return e8(v);
+ }
+ // Runs one combiner cycle in the RDP's integers: ((a - b) * m + d * 256 + 128) / 256 for color and
+-// alpha, kept in 9 bits and saturated the way the RDP does it. SIMPLE does it in floats clamped to 0-1.
++// alpha, kept in 9 bits and saturated the way the RDP does it. SIMPLE does it in floats clamped to 0-1,
++// and only for one cycle: PowerVR (GE8300, driver 1.11) draws some two-cycle combines black in floats.
+ // The first of two cycles leaves its 9 bits as they are, so the second can read them sign-extended.
+ void cycle(int which, bool first, bool afterFirst) {
+ 	uint hi = keyWord(0), lo = keyWord(1);
+@@ -385,7 +386,7 @@
+ 	int b = int(which != 0 ? (lo >> 24) & 15u : (lo >> 28) & 15u), d = int(which != 0 ? (lo >> 6) & 7u : (lo >> 15) & 7u);
+ 	int aa = int(which != 0 ? (lo >> 21) & 7u : (hi >> 12) & 7u), ab = int(which != 0 ? (lo >> 3) & 7u : (lo >> 12) & 7u);
+ 	int am = int(which != 0 ? (lo >> 18) & 7u : (hi >> 9) & 7u), ad = int(which != 0 ? lo & 7u : (lo >> 9) & 7u);
+-	if (SIMPLE) {
++	if (SIMPLE && (keyWord(2) & 3u) != 1u) {
+ 		combined = clamp(vec4((rgbIn(0, a) - rgbIn(1, b)) * rgbIn(2, m), (alphaIn(aa, false) - alphaIn(ab, false)) * alphaIn(am, true)) +
+ 		                 vec4(rgbIn(3, d), alphaIn(ad, false)), 0.0, 1.0);
+ 		return;
+@@ -588,7 +589,7 @@
+ void main() {
+ 	uint modes = keyWord(2), lod = keyWord(3), cf = coverFlags();
+ 	int cycleType = int(modes & 3u), first = int((modes >> 8) & 255u), last = int((modes >> 16) & 255u);
+-	bool ditherOn = (modes & 32u) != 0u && !SIMPLE, image16 = (modes & 128u) != 0u;
++	bool ditherOn = (modes & 32u) != 0u, image16 = (modes & 128u) != 0u;
+ 	// The coverage model (FETCH only): how many samples are in (all of them for a rectangle) and whether
+ 	// the first one is. With antialiasing, a pixel with no samples in is dropped, and without it one whose
+ 	// first sample is out, since the GPU draws a triangle grown past the samples (glr.c coverOutline).
+@@ -701,6 +702,9 @@
+ 		if (cycleType == 2 ? combined.a == 0.0 : compareNoise() ? combined.a * 255.0 < float(pixelNoise(6u) & 255u) : combined.a < u.blend.a) discard;
+ 	}
+ #ifdef DEPTH
++	// Never true. PowerVR's compiler (GE8300, driver 1.11) fails on a program that writes depth when the
++	// key's constants leave every discard in it unreachable, so one stays that no constant decides.
++	if (u.scale < 0) discard;
+ 	gl_FragDepth = (modes & 0x2000000u) != 0u ? u.primDepth : gl_FragCoord.z;
+ #endif
+ #ifdef FETCH
+@@ -708,7 +712,7 @@
+ 		// rdp.c shadePixel from the combiner on, in its integers. The alpha dither is noise or the color's
+ 		// matrix value, inverted in mode 1.
+ 		int ad = 0;
+-		if (alphaDither() != 3u && !SIMPLE) {
++		if (alphaDither() != 3u) {
+ 			ivec2 ap = rdpPixel();
+ 			int rgbMode = (modes & 0x80000000u) != 0u ? 2 : (modes & 32u) != 0u ? ((modes & 64u) != 0u ? 1 : 0) : 3;
+ 			int i = (ap.y & 3) * 4 + (ap.x & 3), mv = rgbMode == 1 || rgbMode == 3 ? bayer[i] : magic[i];
+@@ -830,7 +834,7 @@
+ 		// with force blend (except at full alpha with the pixel's alpha and 1 - A). Then come the dither
+ 		// and the cut to 5 bits.
+ 		vec4 image = subpassLoad(target);
+-		if (alphaDither() != 3u && !SIMPLE) {
++		if (alphaDither() != 3u) {
+ 			// rdp.c ditherAt's alpha: noise or the color's matrix value (inverted in mode 1), added to the
+ 			// pixel's alpha and the shade's alpha.
+ 			ivec2 ap = rdpPixel();

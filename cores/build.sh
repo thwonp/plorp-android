@@ -59,10 +59,11 @@ ap() { git apply "$@"; }
 
 r_armgba()   { cm . out; ninja_ out arq_gba_libretro; SO=out/arq_gba_libretro_android.so; }
 r_arq_snes() { cm . out; ninja_ out arq_snes_libretro; SO=out/arq_snes_libretro.so; }
-r_arq_n64() { # plorpOS's six patches, in the order of mk/build-arqn64-core.sh
+r_arq_n64() { # plorpOS's six patches, in the order of mk/build-arqn64-core.sh, then ours
 	ap "$P"/arqn64-powervr-draw-frag.patch; (cd arqulators; ap "$P"/arqulators-gl-powervr-first-link.patch)
 	ap "$P"/arqn64-{cache-userdata,fill-halves,boot-blank}.patch
 	(cd arqulators; ap "$P"/arqulators-gl-mali-g52-samplers.patch)
+	ap "$H/patches/arqn64-powervr-android.patch"; (cd arqulators; ap "$H/patches/arqulators-gl-powervr-read.patch")
 	cm . out -DARQULATORS_STATIC_ZLIB=ON; ninja_ out arq_n64_libretro; SO=out/arq_n64_libretro.so
 }
 r_fake08() { ap "$P"/fake08-{load,states,bound-lua,stderr,cartdata}.patch; cd platform/libretro; mk platform=unix; cd ../..; SO=platform/libretro/fake08_libretro.so; }
