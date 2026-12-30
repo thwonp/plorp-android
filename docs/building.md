@@ -23,7 +23,8 @@ Cores are built apart from the APK, in the host tree `cores`:
   `tools/ffmpeg-mediacodec.patch`; building it needs `python3` and `pkg-config`.
   `tools/build-deps.sh video` rebuilds it alone.
 - `PD_STANDIN=main,diatom,muse` replaces libraries that do not compile at the
-  moment with small ones from `native/standin`.
+  moment with small ones from `native/standin`. `PD_STANDIN=p8` packs a test picture
+  as `libpico8_native_libretro.so`, native PICO-8's core; without it there is none.
 - `tools/lab.env` holds the build host, the devices and the signing key's place:
   copy `tools/lab.env.example`. The key is a PKCS12 file with its password in a
   `.password` file beside it. Lose it and installed copies cannot be updated.

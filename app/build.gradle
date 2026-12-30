@@ -10,6 +10,8 @@ def ksPass = ks ? new File(ks.path.replaceFirst(/\.p12$/, '.password')).text.tri
 def P = "$projectDir/../external/plorpOS"
 def gen = layout.buildDirectory.dir('pd').get().asFile
 def appVersion = '0.1.0'
+def standin = findProperty('standin') ?: ''
+def p8 = 'p8' in standin.split(';')   // libpico8_native_libretro.so: only the stand-in so far
 
 android {
     namespace 'com.plorp.android'
@@ -26,8 +28,9 @@ android {
         ndk { abiFilters 'arm64-v8a' }
         externalNativeBuild { cmake {
             targets 'main', 'diatom', 'muse', 'video'
+            if (p8) targets 'pico8_native_libretro'
             arguments "-DPD_DEPS=$deps", "-DPD_PRIVATE=$priv", "-DPD_VERSION=$appVersion",
-                      "-DPD_STANDIN=${findProperty('standin') ?: ''}",
+                      "-DPD_STANDIN=$standin",
                       '-DANDROID_STL=c++_static', '-DCMAKE_BUILD_TYPE=RelWithDebInfo'
         } }
     }

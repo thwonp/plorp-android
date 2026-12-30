@@ -2,7 +2,8 @@
 # build-apk.sh [debug|release] [--committed] : builds the APK on the build host from this
 # working tree and fetches it to build/plorp-<kind>.apk. PD_WHO picks the
 # tree there (default app). PD_STANDIN=main,diatom,muse builds native/standin's
-# version of a library whose own source does not compile at the moment.
+# version of a library whose own source does not compile at the moment; PD_STANDIN=p8
+# adds a test picture as native PICO-8's core.
 # --committed: the last commits of the three repositories, from a new tree there,
 # to build/plorp-<kind>-<three revisions>.apk: the build to hand around and test.
 # The revisions are in the APK (logcat, launcher.log, diatom.log: "build:"); a
