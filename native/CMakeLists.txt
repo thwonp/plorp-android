@@ -41,7 +41,7 @@ if(EXISTS ${EXT}/diatom/android/CMakeLists.txt AND NOT "diatom" IN_LIST PD_STAND
 else()
 	add_library(diatom SHARED standin/diatom.c)
 endif()
-target_sources(diatom PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/bridge/pd_game.c)
+target_sources(diatom PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/bridge/pd_game.c ${CMAKE_CURRENT_SOURCE_DIR}/bridge/pd_pvr.c)
 target_include_directories(diatom PRIVATE ${INC})
 target_link_libraries(diatom PRIVATE android log)
 
