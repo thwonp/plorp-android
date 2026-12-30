@@ -65,7 +65,7 @@ r_arq_n64() { # plorpOS's six patches, in the order of mk/build-arqn64-core.sh
 	(cd arqulators; ap "$P"/arqulators-gl-mali-g52-samplers.patch)
 	cm . out -DARQULATORS_STATIC_ZLIB=ON; ninja_ out arq_n64_libretro; SO=out/arq_n64_libretro.so
 }
-r_fake08() { ap "$P"/fake08-{load,states,bound-lua,stderr}.patch; cd platform/libretro; mk platform=unix; cd ../..; SO=platform/libretro/fake08_libretro.so; }
+r_fake08() { ap "$P"/fake08-{load,states,bound-lua,stderr,cartdata}.patch; cd platform/libretro; mk platform=unix; cd ../..; SO=platform/libretro/fake08_libretro.so; }
 r_fbneo()  { ap "$P"/fbneo-{rotate,unloaded-port}.patch; cd src/burner/libretro; mk platform=unix; cd ../../..; SO=src/burner/libretro/fbneo_libretro.so; }
 r_dsperate() {
 	for p in patches/*.patch; do (cd DSperate; ap "../$p"); done; (cd DSperate; ap --unidiff-zero "$H/patches/dsperate-clang.patch")
