@@ -7,7 +7,7 @@ CMake 3.22.1, NDK 28.2.13676358) and `jdk/jdk-17.0.21.1+2`. `PD_WHO` names your
 source tree under `~/plorp/work` and your device lease.
 
     PD_WHO=me tools/desk.sh sync
-    PD_WHO=me tools/desk.sh sh 'bash tools/build-deps.sh'   # once: SDL2, curl, FFmpeg, SQLite, mpv
+    PD_WHO=me tools/desk.sh sh 'bash tools/build-deps.sh'   # once: SDL2, curl, FFmpeg, SQLite, mpv, PICO-8's glibc
     PD_WHO=me tools/build-apk.sh                            # build/plorp-debug.apk
     PD_WHO=me tools/install.sh one35                        # takes the lease, keeps app data
     PD_WHO=me tools/push-cores.sh one35                     # cores of the `cores` tree, for tests
@@ -22,9 +22,14 @@ Cores are built apart from the APK, in the host tree `cores`:
   player's `libmpv.so` (LGPL 3) is one library with an FFmpeg of its own, patched by
   `tools/ffmpeg-mediacodec.patch`; building it needs `python3` and `pkg-config`.
   `tools/build-deps.sh video` rebuilds it alone.
+- `tools/build-deps.sh pico8` makes what native PICO-8 runs on: glibc from Debian 11's
+  packages, changed by `tools/pico8/patch-glibc.py`, an SDL2 for it, and `tools/pico8`'s
+  own two small programs. It needs `dpkg-deb` and `python3`. The APK has them only when it
+  has the core.
 - `PD_STANDIN=main,diatom,muse` replaces libraries that do not compile at the
   moment with small ones from `native/standin`. `PD_STANDIN=p8` packs a test picture
   as `libpico8_native_libretro.so`, native PICO-8's core; without it there is none.
+- PICO-8 itself never goes into an APK: the build stops if one holds its files or a cart.
 - `tools/lab.env` holds the build host, the devices and the signing key's place:
   copy `tools/lab.env.example`. The key is a PKCS12 file with its password in a
   `.password` file beside it. Lose it and installed copies cannot be updated.

@@ -11,7 +11,7 @@ def P = "$projectDir/../external/plorpOS"
 def gen = layout.buildDirectory.dir('pd').get().asFile
 def appVersion = '0.1.0'
 def standin = findProperty('standin') ?: ''
-def p8 = 'p8' in standin.split(';')   // libpico8_native_libretro.so: only the stand-in so far
+def p8 = 'p8' in standin.split(';')   // native PICO-8's core, and with it all it runs on: only the stand-in so far
 
 android {
     namespace 'com.plorp.android'
@@ -43,7 +43,7 @@ android {
     }
     buildFeatures { aidl true; buildConfig true }
     externalNativeBuild { cmake { path '../native/CMakeLists.txt'; version '3.22.1' } }
-    packagingOptions { jniLibs { useLegacyPackaging true } }
+    packagingOptions { jniLibs { useLegacyPackaging true; keepDebugSymbols += '**/libp8*.so' } }   // libp8*: as built, not stripped again
     androidResources { noCompress 'ttf', 'png' }
     lint { checkReleaseBuilds false; abortOnError false }
     sourceSets { main {
@@ -59,6 +59,18 @@ tasks.register('pdJni', Sync) {
     into new File(gen, 'jni/arm64-v8a')
     from("$deps/lib") { include '*.so' }
     from("$deps/bin") { include 'curl'; rename { 'libcurlbin.so' } }
+    if (p8) from("$deps/pico8/lib") { include 'libp8*.so' }
+    doFirst { if (p8 && !file("$deps/pico8/lib/libp8ld.so").exists()) throw new GradleException('no pico8 in deps: run tools/build-deps.sh pico8') }
+}
+
+// PICO-8 is the player's own: never its program, its data or a cart in an APK.
+android.applicationVariants.configureEach { v ->
+    v.packageApplicationProvider.configure { doLast {
+        v.outputs.each { o -> new java.util.zip.ZipFile(o.outputFile).withCloseable { z ->
+            def bad = z.entries().collect { it.name }.findAll { it =~ /(?i)pico8_(64|dyn|gpio)|pico8\.dat|\.p8(\.png)?$/ }
+            if (bad) throw new GradleException("wrong: PICO-8's files in the APK: $bad")
+        } }
+    } }
 }
 
 // The shelves: plorpOS's list, and the DS and PSP lines the Rotate's list has.
