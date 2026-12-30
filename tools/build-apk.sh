@@ -7,6 +7,7 @@
 # Native PICO-8 is in the APK when external/pico8-native-libretro is there (docs/building.md).
 # --committed: the last commits of the repositories, PICO-8's core at the commit in docs/building.md,
 # from a new tree there, to build/plorp-<kind>-<their revisions>.apk: the build to hand around and test.
+# release with PICO-8's core: also build/glibc-source/, which must be published beside the APK (docs/building.md).
 # The revisions are in the APK (logcat, launcher.log, diatom.log: "build:"); a
 # "+" after one means files changed since that commit. The third-party libraries must exist: tools/build-deps.sh.
 set -euo pipefail
@@ -23,6 +24,22 @@ case ",${PD_STANDIN:-}," in *,p8,*) p8=;; *) [ -e $p8/.git ] || { p8=; echo "no 
 if [ -n "$p8" ] && [ -n "$clean" ]; then
 	p8pin=$(git show HEAD:docs/building.md | sed -n 's/^ *P8CORE=\([0-9a-f]\{40\}\)$/\1/p')
 	git -C $p8 cat-file -e "$p8pin^{commit}" || { echo "error: $p8 has no commit '$p8pin' (P8CORE in docs/building.md)"; exit 1; }
+fi
+# The LGPL asks for this with the glibc in the APK. First, so that no release APK comes without it.
+src=
+if [ -n "$p8" ] && [ "$kind" = release ]; then
+	src=build/glibc-source; v=2.31-13+deb11u11 u=https://snapshot.debian.org/archive/debian/20240817T023924Z/pool/main/g/glibc
+	grep -q "libc6_${v}_arm64" tools/build-deps.sh || { echo "error: the APK's glibc is not $v any more: change it here and in docs"; exit 1; }
+	mkdir -p $src
+	while read -r sum f; do
+		[ -s "$src/$f" ] || { curl -sSfL --max-time 600 -o "$src/$f.part" "$u/${f//+/%2B}" && mv "$src/$f.part" "$src/$f"; }
+		echo "$sum  $src/$f" | sha256sum -c --quiet - || { echo "error: no glibc source, no release: $src/$f"; exit 1; }
+	done <<-END
+		eab21c7c387c0ebc54485974450b7ee0310ae7081f4cdb90b4591d6942e5c694 glibc_$v.dsc
+		3dc7704b6166839c37d7047626fd199f3d4c09aca0d90e48c51c31c967dce34e glibc_2.31.orig.tar.xz
+		ff78277778ddefe1eb44680cb19d2d4dff91891effc3b59da424ae61b0bcd482 glibc_$v.debian.tar.xz
+	END
+	[ -z "$clean" ] && cp tools/pico8/patch-glibc.py $src/ || git show HEAD:tools/pico8/patch-glibc.py > $src/patch-glibc.py
 fi
 revs=
 for r in . external/plorpOS external/diatom $p8; do
@@ -67,3 +84,4 @@ echo BUILD-OK" | tee "build/$PD_WHO.log" | { grep -E 'error|warning: unused|FAIL
 grep -q BUILD-OK "build/$PD_WHO.log"
 tools/desk.sh get "app/build/outputs/apk/$kind/plorp-$kind.apk" "build/$name.apk"
 ls -l "build/$name.apk"
+[ -z "$src" ] || { echo "PUBLISH THESE WITH IT, or the release breaks glibc's license:"; ls -l $src/*; }
