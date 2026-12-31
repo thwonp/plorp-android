@@ -42,7 +42,7 @@ Android 10 or later, 64-bit ARM. Free, not for sale.
 
 ## Tested on
 
-| Device | Android | How much |
+| Device | Android | Result |
 |---|---|---|
 | AYN Odin 2 Portal | 13 | full tests pass |
 | MagicX One35 | 12 | full tests pass |
