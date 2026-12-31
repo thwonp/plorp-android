@@ -84,7 +84,7 @@ r_yabanjin() { # upstream's ARC-S make target (its ARM64 recompilers), for any A
 }
 r_flycastrophe() {
 	ap "$P"/flycastrophe-one-port.patch; ap "$P"/flycastrophe-cache-userdata.patch
-	ap "$H/patches/flycastrophe-powervr-uploads.patch"; ap "$H/patches/flycastrophe-flat-as-smooth.patch"
+	ap "$H/patches/flycastrophe-powervr-uploads.patch"; ap "$H/patches/flycastrophe-flat-as-smooth.patch"; ap "$H/patches/flycastrophe-vmu-flush.patch"
 	CF="-mcpu=cortex-a53"; cm . out -DLIBRETRO=ON -DFLYCASTROPHE=ON -DUSE_GLES=ON -DUSE_VULKAN=OFF -DUSE_OPENMP=OFF -DUSE_HOST_LIBZIP=ON
 	ninja_ out flycast_libretro; SO=out/flycastrophe_libretro.so
 }
