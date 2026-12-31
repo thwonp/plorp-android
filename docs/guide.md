@@ -113,7 +113,7 @@ Good to know:
 | Press | Does |
 |---|---|
 | **Start**, on the shelves | menu |
-| **Guide** or Android **Back** | the Apps shelf; in a game or a menu, the menu |
+| **Guide** or Android **Back** | the Apps shelf; pressed again, back to where you were. In a game or a menu, the menu |
 | The same, held | game switcher |
 | **Start**, then **Select** | the same as **Guide**, held too |
 | **Select** | Muse+, except during a game |
