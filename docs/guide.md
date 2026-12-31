@@ -55,7 +55,7 @@ makes the folders in it.
 | Folder | What |
 |---|---|
 | `Roms/<system>/` | games, one folder per system (`Roms/SNES/`, `Roms/PlayStation/`) |
-| `Bios/` | BIOS files: see [Supported systems](https://github.com/thwonp/plorpOS#supported-systems) |
+| `Bios/` | BIOS files: see [Supported systems](../README.md#supported-systems) |
 | `Saves/` | game saves |
 | `.userdata/shared/.tortos/` | save states (a hidden folder) |
 | `Music/`, `Audiobooks/`, `Podcasts/` | Muse+ |

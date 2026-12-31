@@ -23,7 +23,7 @@ Android 10 or later, 64-bit ARM. Free, not for sale.
 ## What it does
 
 - plorp can be set as your home launcher, for an experience close to full parity with plorpOS. The guide lists [what is different](docs/guide.md#not-in-plorp).
-- All systems supported by plorpOS, from NES to PSP: save states, resume, game switcher, shaders, fast-forward, rewind.
+- [All systems supported by plorpOS](#supported-systems), from NES to PSP: save states, resume, game switcher, shaders, fast-forward, rewind.
 - Cores download inside the app: one when you first need it, or all your games need at once. Diatom, plorpOS's emulator frontend, is built-in, **no RetroArch dependency**.
 - PICO-8: both Native (with your Bios files) and fake-08 support **save states** and **shaders**.
   - You read that right! **Native PICO-8 works with shaders and save states**, plus a keyboard and touch in mouse carts.
@@ -43,6 +43,41 @@ Android 10 or later, 64-bit ARM. Free, not for sale.
 1. Install the APK from [Releases](https://github.com/thwonp/plorp-android/releases/latest).
 2. Allow files access.
 3. Copy games into `plorp/Roms/`. The [guide](docs/guide.md) has the rest.
+
+## Supported systems
+
+| Console | Put games in | File types | Core | BIOS |
+|---|---|---|---|---|
+| PICO-8 | `Roms/Pico-8` | `.p8` `.png` | fake-08, or [native PICO-8](docs/guide.md#native-pico-8) | Native only: `pico8_64`, `pico8.dat` |
+| Arcade | `Roms/Arcade` | `.zip` `.7z` | FBNeo | Per game; non-merged ROMs recommended |
+| Game Boy | `Roms/Game Boy` | `.gb` `.dmg` `.zip` | arqGBA, or PokeDaisy (per game) | - |
+| Game Boy Color | `Roms/Game Boy Color` | `.gbc` `.cgb` `.zip` | arqGBA, or PokeDaisy (per game) | - |
+| Game Boy Advance | `Roms/Game Boy Advance` | `.gba` `.agb` `.zip` | arqGBA, or PokeDaisy (per game) | Optional: `gba_bios.bin` |
+| Nintendo DS | `Roms/Nintendo DS` | `.nds` | DSperate, or PokeDaisy DS (per game) | `bios7.bin`, `bios9.bin`, `firmware.bin` (encrypted ROMs only) |
+| Nintendo 64 | `Roms/Nintendo 64` | `.z64` `.n64` `.v64` | arqN64. Heavy scenes may run below full speed | - |
+| Super Nintendo | `Roms/SNES` | `.sfc` `.smc` `.zip` | arqSNES | - |
+| NES | `Roms/NES` | `.nes` `.fds` `.unf` `.unif` `.zip` | FCEUmm | - |
+| Sega Genesis | `Roms/Genesis` | `.md` `.gen` `.bin` `.smd` `.32x` `.zip` | PicoDrive | - |
+| Sega 32X | `Roms/Genesis` or `Roms/32X` | `.32x` `.zip` | PicoDrive | - |
+| Sega CD | `Roms/Genesis` or `Roms/Sega CD` | `.chd` `.cue` `.m3u` | PicoDrive | `bios_CD_U.bin`, `bios_CD_E.bin`, `bios_CD_J.bin` |
+| Sega Saturn | `Roms/Saturn` | `.chd` `.cue` `.iso` `.ccd` `.mds` `.m3u` | Yabanjin | A real BIOS is required: `sega_101.bin` (Japan) or `mpr-17933.bin` (USA/Europe). The core picks by the disc's region and falls back to the other; a single BIOS of either region, or any of them renamed `saturn_bios.bin`, also works |
+| Sega Dreamcast | `Roms/Dreamcast` | `.chd` `.gdi` `.cdi` `.cue` `.m3u` | Flycastrophe. Heaviest games may run below full speed | None needed: `dc_boot.bin` and `dc_flash.bin` in `Bios/dc/` are used if present |
+| Sega Master System | `Roms/Master System` | `.sms` `.zip` | PicoDrive | - |
+| Sega Game Gear | `Roms/Game Gear` | `.gg` `.zip` | PicoDrive | - |
+| TurboGrafx-16 and CD | `Roms/TurboGrafx-16` | `.pce` `.sgx` `.cue` `.ccd` `.chd` `.toc` `.m3u` `.zip` | Beetle PCE Fast | `syscard3.pce` for CD games |
+| Neo Geo | `Roms/Neo Geo` | `.zip` `.7z` | FBNeo | `neogeo.zip` |
+| Neo Geo Pocket | `Roms/Neo Geo Pocket` | `.ngp` `.ngc` `.ngpc` `.npc` `.zip` | Beetle NeoPop | - |
+| Neo Geo Pocket Color | `Roms/Neo Geo Pocket Color` | `.ngp` `.ngc` `.ngpc` `.npc` `.zip` | Beetle NeoPop | - |
+| PlayStation 1 | `Roms/PlayStation` | `.chd` `.cue` `.m3u` `.pbp` `.iso` `.img` | PCSX ReARMed | Optional: `scph5501.bin` (US) `scph5500.bin` (JP) `scph5502.bin` (EU) |
+| PSP | `Roms/PSP` | `.iso` `.cso` `.chd` `.pbp` | PPSSPP. Heavy 3D games may run below full speed | None; PPSSPP's own files download with its core to `Bios/PPSSPP/` |
+
+- All folders are in plorp's folder (`plorp` in internal storage, unless you changed it).
+- BIOS files go loose in `Bios/`, except the Dreamcast's (`Bios/dc/`).
+- A multi-disc game is one entry when its discs and an `.m3u` (one disc file name per line) share a folder: `Roms/PlayStation/Xenogears/`.
+- Nintendo 64, Dreamcast and PSP: how well the heaviest games run depends on your device. **Resolution** (game shelf X menu > Game Overrides, or shelf menu > Defaults) steps down for speed.
+- Dreamcast works without a BIOS (a built-in one takes over). Each game gets its own memory card in `Saves/Dreamcast/`, named by the disc's ID.
+- PSP saves go in `Saves/PSP/` (a PSP's `PSP/SAVEDATA`, so saves copy straight in).
+- Sega CD and 32X games can share `Roms/Genesis` or get their own shelves.
 
 ## Video
 
