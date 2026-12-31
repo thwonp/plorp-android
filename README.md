@@ -164,6 +164,7 @@ plorpOS that are for non-commercial use only, and two of the cores it downloads
 ## More
 
 - [Guide](docs/guide.md)
+- [Manual](docs/manual.md): every menu and setting
 - [Building](docs/building.md)
 - [How it works](docs/architecture.md)
 - [Core licenses](cores/LICENSES.md)

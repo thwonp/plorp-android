@@ -54,6 +54,9 @@ Cores are built apart from the APK, in the host tree `cores`:
     it (0.1.0 is 100, 1.2.3 is 10203), so the last two numbers stay below 100.
   - `<!-- plorpos-warn: This update changes save states. -->` in the notes is shown before the
     download. Only the newest release's notes are read: repeat it as long as it matters.
+- **The manual** (`docs/manual.md`) is made from plorpOS's guide. After moving to a newer
+  plorpOS run `tools/make-manual.py` and read its diff: new parts come through as they are.
+  If a line plorp changes was reworded there, it stops and names the line.
 - **Testing updates:** `PD_OTA_URL=http://ADDRESS/latest.json tools/build-apk.sh release` makes
   `build/plorp-release-otatest.apk`, which asks that address instead of GitHub, http too. The file
   is one release as GitHub's API gives it (`tag_name`, `assets` with `name`, `size`, `digest`,

@@ -1,8 +1,7 @@
 # plorp guide
 
-plorp is plorpOS as an Android app. Menus, shelves, saves, hotkeys and Muse+
-work as in [plorpOS's guide](https://github.com/thwonp/plorpOS/blob/main/docs/guide.md).
-This page has what is different.
+How to set up plorp, and what depends on your device. Every menu, setting and
+button is in the [manual](manual.md).
 
 **(?)** marks what no device has shown yet.
 
