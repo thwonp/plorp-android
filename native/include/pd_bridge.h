@@ -66,6 +66,16 @@ bool pd_folder_set(const char *path);
  * second. True is soon over. */
 bool pd_leave(bool restart);
 
+/* An update of plorp (ota.h's OTA_APK, Update.java's FILE). Check: our package, a higher versionCode,
+ * the key this plorp is signed with; the whole file is read. Open: Android's
+ * installer, which asks the player to allow us first if need be; it is open until
+ * the player is back here, the update cancelled, or it has ended us. */
+typedef enum { PD_UPDATE_OK, PD_UPDATE_DAMAGED, PD_UPDATE_OTHER, PD_UPDATE_KEY } pd_update;
+pd_update pd_update_check(void);
+bool pd_update_allowed(void);          /* the player lets us install apps */
+bool pd_update_open(void);
+bool pd_update_is_open(void);
+
 /* The next character typed on a real keyboard, ASCII; 0: none. */
 int  pd_text_take(void);
 

@@ -8,7 +8,7 @@ This page has what is different.
 
 ## Start
 
-1. Install the APK. Install new versions over the old one: removing plorp also
+1. Install the APK. For new versions see [Updates](#updates): removing plorp also
    removes its settings and cores.
 2. Allow files access when plorp asks (or **Allow Files Access** in the main
    menu).
@@ -17,6 +17,21 @@ This page has what is different.
    **System Settings > Use as Home Screen**. Some devices allow files access
    by themselves; then plorp skips 2 to 4 and uses internal storage.
 5. Copy your games in. Start one; plorp offers to download its core.
+
+## Updates
+
+**Network Services > Check for Updates** looks for a new plorp on GitHub. It only looks
+when you select it.
+
+1. **A** downloads the update. **B** cancels.
+2. plorp checks the file, then **Install** opens Android's installer.
+3. The first time, Android asks to allow plorp to install apps. Allow it; if the installer
+   is not there yet, go back.
+4. Google's Play Protect may offer to scan plorp first. That is up to you.
+5. Tap **Open** at the end. If plorp is your home screen, pressing Home works too.
+
+Settings, saves, cores and the home screen stay. You can also install a newer APK over
+the old one yourself.
 
 ## Where files go
 
@@ -223,7 +238,7 @@ when headphones are pulled (?). It stays paused.
 |---|---|
 | Wi-Fi and Bluetooth screens | the rows open Android's |
 | Power, sleep, brightness, clock, volume limit and audio output | Android's |
-| Network Services: SSH, Samba, Syncthing, Tailscale, updates | only Over The Hare |
+| Network Services: SSH, Samba, Syncthing, Tailscale | only Over The Hare and [updates](#updates) |
 | Ports | not there; your Android apps have a shelf instead |
 | Governor | not there |
 | Second screen, Video's Rotate, swivel settings | not there |

@@ -10,6 +10,11 @@ def ksPass = ks ? new File(ks.path.replaceFirst(/\.p12$/, '.password')).text.tri
 def P = "$projectDir/../external/plorpOS"
 def gen = layout.buildDirectory.dir('pd').get().asFile
 def appVersion = '0.1.0'
+// Android and the in-app update only take a higher number: 0.1.0 is 100, 1.2.3 is 10203.
+def appCode = appVersion.split('\\.')*.toInteger().with { v ->
+    if (v.size() != 3 || v[1] > 99 || v[2] > 99) throw new GradleException("appVersion $appVersion: three numbers, the last two below 100")
+    v[0] * 10000 + v[1] * 100 + v[2]
+}
 def standin = findProperty('standin') ?: ''
 // Native PICO-8: its core, and with that all it runs on. tools/build-apk.sh says with -Ppico8 that the core's repo is there.
 def p8src = file("$projectDir/../external/pico8-native-libretro")
@@ -25,7 +30,7 @@ android {
         applicationId 'com.plorp.android'
         minSdk 29
         targetSdk 34
-        versionCode 100
+        versionCode appCode
         versionName appVersion
         buildConfigField 'String', 'REVS', "\"${findProperty('revs') ?: 'unknown'}\""   // tools/build-apk.sh
         ndk { abiFilters 'arm64-v8a' }
@@ -33,7 +38,7 @@ android {
             targets 'main', 'diatom', 'muse', 'video'
             if (p8) targets 'pico8_native_libretro'
             arguments "-DPD_DEPS=$deps", "-DPD_PRIVATE=$priv", "-DPD_VERSION=$appVersion",
-                      "-DPD_STANDIN=$standin", "-DPD_PICO8=${p8real ? 'ON' : 'OFF'}",
+                      "-DPD_STANDIN=$standin", "-DPD_OTA_URL=${findProperty('otaurl') ?: ''}", "-DPD_PICO8=${p8real ? 'ON' : 'OFF'}",
                       '-DANDROID_STL=c++_static', '-DCMAKE_BUILD_TYPE=RelWithDebInfo'
         } }
     }

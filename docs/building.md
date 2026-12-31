@@ -44,6 +44,19 @@ Cores are built apart from the APK, in the host tree `cores`:
   gets them (18 MB, once), checks them, and makes no APK without them. They are the
   `.dsc` and its two archives from <https://snapshot.debian.org/package/glibc/2.31-13%2Bdeb11u11/>,
   and `patch-glibc.py`.
+- **A release of plorp**, or Check for Updates does not find it:
+  - Tag `v<version>`, file `plorp-v<version>.apk`: for 0.1.1, `v0.1.1` and `plorp-v0.1.1.apk`.
+  - Marked **Latest**, not a pre-release, not a draft. A `cores-N` release must not be marked
+    Latest (`gh release create --latest=false`): the app would say there are no updates.
+  - Signed with the same key as every release before it.
+  - `appVersion` in `app/build.gradle` is the only place for the version. `versionCode` comes from
+    it (0.1.0 is 100, 1.2.3 is 10203), so the last two numbers stay below 100.
+  - `<!-- plorpos-warn: This update changes save states. -->` in the notes is shown before the
+    download. Only the newest release's notes are read: repeat it as long as it matters.
+- **Testing updates:** `PD_OTA_URL=http://ADDRESS/latest.json tools/build-apk.sh release` makes
+  `build/plorp-release-otatest.apk`, which asks that address instead of GitHub, http too. The file
+  is one release as GitHub's API gives it (`tag_name`, `assets` with `name`, `size`, `digest`,
+  `browser_download_url`). All checks stay. Never publish it. A debug build has the row only this way.
 - `tools/lab.env` holds the build host, the devices and the signing key's place:
   copy `tools/lab.env.example`. The key is a PKCS12 file with its password in a
   `.password` file beside it. Lose it and installed copies cannot be updated.

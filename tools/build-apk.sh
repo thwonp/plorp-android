@@ -5,6 +5,7 @@
 # version of a library whose own source does not compile at the moment; PD_STANDIN=p8
 # packs a test picture as native PICO-8's core.
 # Native PICO-8 is in the APK when external/pico8-native-libretro is there (docs/building.md).
+# PD_OTA_URL=http://... : Check for Updates asks that server instead of GitHub, for tests: build/plorp-<kind>-otatest.apk.
 # --committed: the last commits of the repositories, PICO-8's core at the commit in docs/building.md,
 # from a new tree there, to build/plorp-<kind>-<their revisions>.apk: the build to hand around and test.
 # release with PICO-8's core: also build/glibc-source/, which must be published beside the APK (docs/building.md).
@@ -18,7 +19,8 @@ standin=${PD_STANDIN:-}; standin=${standin//,/;}
 mkdir -p build   # the APK, and the log: $PD_WHO.log
 kind=${1:-debug}; task=assemble${kind^}
 [ "${2:-}" = --committed ] && clean=1 || clean=
-name=plorp-$kind
+name=plorp-$kind${PD_OTA_URL:+-otatest}
+[ -z "$clean" ] || [ -z "${PD_OTA_URL:-}" ] || { echo "error: PD_OTA_URL is for tests, not with --committed"; exit 1; }
 p8=external/pico8-native-libretro p8pin=
 case ",${PD_STANDIN:-}," in *,p8,*) p8=;; *) [ -e $p8/.git ] || { p8=; echo "no external/pico8-native-libretro: a build without native PICO-8"; };; esac
 if [ -n "$p8" ] && [ -n "$clean" ]; then
@@ -48,7 +50,7 @@ for r in . external/plorpOS external/diatom $p8; do
 	[ -n "$clean" ] || [ -z "$(git -C $r status --porcelain -uno --ignore-submodules=all)" ] || h=$h+
 	revs="$revs $n $h"
 done
-revs=${revs# }
+revs=${revs# }${PD_OTA_URL:+ ota-test}
 if [ -n "$clean" ]; then
 	export PD_WHO=commit-$top-$(date +%H%M%S); name=$name-$(for r in . external/plorpOS external/diatom; do git -C $r rev-parse --short=5 HEAD; done | paste -sd-)${p8pin:+-${p8pin:0:5}}
 	t=$PWD/build/$PD_WHO; mkdir -p "$t/tools"; cp tools/desk.sh tools/lab.env "$t/tools/"
@@ -79,7 +81,7 @@ fi
 K="$PD_KEYSTORE"
 [ -r \"\$K\" ] && [ -r \"\${K%.p12}.password\" ] || { echo \"error: no signing key at \$K\"; exit 1; }
 export CMAKE_BUILD_PARALLEL_LEVEL=\$(nproc)
-\$G/bin/gradle --console=plain -q --max-workers=\$(nproc) -p app $task -Pdeps=\$HOME/plorp/deps/arm64 -Pkeystore=\"\$K\" -PkeyAlias='$PD_KEY_ALIAS' -Pstandin='${standin}' ${p8:+-Ppico8=1} '-Prevs=$revs'
+\$G/bin/gradle --console=plain -q --max-workers=\$(nproc) -p app $task -Pdeps=\$HOME/plorp/deps/arm64 -Pkeystore=\"\$K\" -PkeyAlias='$PD_KEY_ALIAS' -Pstandin='${standin}' ${PD_OTA_URL:+'-Potaurl=$PD_OTA_URL'} ${p8:+-Ppico8=1} '-Prevs=$revs'
 echo BUILD-OK" | tee "build/$PD_WHO.log" | { grep -E 'error|warning: unused|FAILED|undefined|^e:|wrong|^>|BUILD' || true; } | tail -40
 grep -q BUILD-OK "build/$PD_WHO.log"
 tools/desk.sh get "app/build/outputs/apk/$kind/plorp-$kind.apk" "build/$name.apk"

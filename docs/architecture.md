@@ -103,6 +103,19 @@ their Linux names: `diatom.sock`, `muse.sock`.
 `curl` ships as `libcurlbin.so` in the native library folder: the only place an
 app may execute a file from. CA certificates: `PD_FILES/res/cacert.pem`.
 
+## Updates
+
+`ota.c` asks for the release marked Latest, downloads `plorp-v<version>.apk` to `PD_FILES/run`
+and compares it with the size and SHA-256 in GitHub's answer. `Update.java` then checks the
+package, a higher versionCode and the signing key, and opens Android's installer on it as a
+`content://` address. The file goes when the player is back, or at the next start.
+
+- Android can end plorp when the player allows it to install apps: `plorp-update.kept` lets
+  the next start go on with the same download.
+- After the update Android does not let plorp start itself, not even as the home app (seen on
+  Android 12), so plorp says before how to get back.
+- Where updates come from is built in, never read from the device.
+
 ## Launcher to Android
 
 C calls `native/include/pd_bridge.h`; it forwards to static methods on

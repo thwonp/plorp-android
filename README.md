@@ -23,6 +23,7 @@ player and a video player in one APK, for handhelds with built-in controls.
 - Keeps games and media in internal storage or on an SD card. Change the folder,
   and it can move your games and saves along.
 - Can be your home screen, if you choose it in Android's settings.
+- Updates itself when you ask it to: **Network Services > Check for Updates**.
 - RetroAchievements (?), Dreamcast and PSP games in `.chd` included.
 - Game settings: NES and Game Boy palettes, Color Correction, PSP Frame Skip,
   a DualShock for PlayStation games (?), swapped buttons.
