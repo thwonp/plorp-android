@@ -44,12 +44,12 @@ Android 10 or later, 64-bit ARM. Free, not for sale.
 
 | Device | Android | How much |
 |---|---|---|
-| AYN Odin 2 Portal | 13 | every system, the video player |
-| MagicX One35 | 12 | every system, Video |
-| Anbernic RG Vita | 12 | every system, Video |
-| Anbernic RG Rotate, stock Android | 12 | every system, Video, closing and opening the screen |
-| MagicX Mini Zero 28, stock Android | 10 | fully, by hand |
-| Google Pixel 10a | 17 | partly; plorp isn't for phones yet |
+| AYN Odin 2 Portal | 13 | full tests pass |
+| MagicX One35 | 12 | full tests pass |
+| Anbernic RG Vita | 12 | full tests pass |
+| Anbernic RG Rotate, stock Android | 12 | full tests pass |
+| MagicX Mini Zero 28, stock Android | 10 | full tests pass |
+| Google Pixel 10a | 17 | partial |
 
 ## Controls
 
