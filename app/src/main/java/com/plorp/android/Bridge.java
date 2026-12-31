@@ -195,6 +195,11 @@ final class Bridge {
                 || open(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
     }
 
+    static int updateCheck() { return Update.check(ctx); }
+    static boolean updateAllowed() { return ctx.getPackageManager().canRequestPackageInstalls(); }
+    static boolean updateOpen() { return Update.open(act); }
+    static boolean updateIsOpen() { return Update.open; }
+
     /** Where the plorp folder may be, to PD_FILES/run/volumes.tsv: path, name. Internal storage first. Below Android 11
      *  an app cannot write to a card by its path. */
     static boolean volumes() {

@@ -1,5 +1,6 @@
 # libmain.so (the plorpOS launcher), libdiatom.so, libmuse.so and libvideo.so.
 # PD_STANDIN (main, diatom, muse; ;-separated): build native/standin's instead. p8: native/standin/p8.c as PICO-8's core.
+# PD_OTA_URL: a test server for Check for Updates, never in a release.
 # PD_PICO8: external/pico8-native-libretro's core. PD_DEBUG: with the hooks VideoTest needs. PD_DEPS: tools/build-deps.sh's output. PD_PRIVATE: a folder with ss_creds.h.
 cmake_minimum_required(VERSION 3.22)
 project(plorp C CXX)
@@ -32,6 +33,12 @@ else()
 	add_library(main SHARED standin/main.c bridge/pd_bridge.c bridge/hid_stub.c)
 endif()
 target_compile_definitions(main PRIVATE _GNU_SOURCE PLATFORM_ANDROID TORTOS_VERSION="${PD_VERSION}")
+# Check for Updates: src/ota.h. A debug build has it with a test server alone.
+if(PD_OTA_URL)
+	target_compile_definitions(main PRIVATE PD_OTA OTA_TEST_URL="${PD_OTA_URL}")
+elseif(NOT PD_DEBUG)
+	target_compile_definitions(main PRIVATE PD_OTA)
+endif()
 target_include_directories(main PRIVATE ${INC} ${P}/src ${EXT}/diatom/include ${PD_DEPS}/include ${PD_DEPS}/include/SDL2)
 target_link_libraries(main PRIVATE SDL2 SDL2_image SDL2_ttf EGL GLESv2 m dl log)
 

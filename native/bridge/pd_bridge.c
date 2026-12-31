@@ -396,6 +396,11 @@ bool pd_is_home(void)            { CALL(jboolean, false, Boolean, "isHome", "()Z
 bool pd_volumes(void)            { CALL(jboolean, false, Boolean, "volumes", "()Z"); }
 bool pd_folder_set(const char *p){ return call_str("folderSet", p); }
 bool pd_leave(bool restart)      { CALL(jboolean, false, Boolean, "leave", "(Z)Z", (jboolean)restart); }
+/* A call that fails is "damaged", never "fine". */
+pd_update pd_update_check(void)  { CALL(jint, PD_UPDATE_DAMAGED, Int, "updateCheck", "()I"); }
+bool pd_update_allowed(void)     { CALL(jboolean, false, Boolean, "updateAllowed", "()Z"); }
+bool pd_update_open(void)        { CALL(jboolean, false, Boolean, "updateOpen", "()Z"); }
+bool pd_update_is_open(void)     { CALL(jboolean, false, Boolean, "updateIsOpen", "()Z"); }
 bool pd_has_files_access(void)   { CALL(jboolean, false, Boolean, "hasFilesAccess", "()Z"); }
 int  pd_battery_percent(void)    { CALL(jint, -1, Int, "batteryPercent", "()I"); }
 bool pd_battery_charging(void)   { CALL(jboolean, false, Boolean, "batteryCharging", "()Z"); }

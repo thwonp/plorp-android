@@ -160,6 +160,11 @@ public class MainActivity extends SDLActivity {
         if (!Bridge.isHome()) Bridge.homeAlias(false);
     }
 
+    @Override protected void onActivityResult(int request, int result, Intent i) {
+        super.onActivityResult(request, result, i);
+        if (request == Update.REQUEST) Update.open = false;
+    }
+
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         if (!i.hasCategory(Intent.CATEGORY_HOME)) return;
