@@ -1,57 +1,54 @@
 # plorp
 
-[plorpOS](https://github.com/thwonp/plorpOS), the Linux firmware for retro
-handhelds, as an Android app: the launcher, the emulators, the Muse+ music
-player and a video player in one APK, for handhelds with built-in controls.
+plorp is a one-stop app to turn your Android handheld into a retro console and multimedia player. Games from NES to PSP, native PICO-8 with save states and shaders, music and video streamed or offline.
 
-**Alpha.** It needs Android 10 or later on a 64-bit ARM device.
-**(?)** marks what no device has shown yet.
+[plorpOS](https://github.com/thwonp/plorpOS) as an Android app, for handhelds with built-in controls.
+Android 10 or later, 64-bit ARM. Free, not for sale.
+
+**This is an alpha.** It has been tested pretty thoroughly on the devices I had access to. Any feedback is welcome.
 
 ## What it does
 
-- Plays your games from NES to PSP, with save states, resume, the game
-  switcher, shaders, fast-forward and rewind.
-- Downloads emulator cores inside the app: one when you first need it, or
-  all your games need at once.
-- Runs PICO-8 carts with fake-08, or with the real PICO-8 and Splore if you copy
-  in the files of your own copy, bought from
-  [Lexaloffle](https://www.lexaloffle.com/pico-8.php). See
-  [Native PICO-8](docs/guide.md#native-pico-8).
-- Plays music, audiobooks and podcasts, also while you play a game.
-- Plays movies and TV shows: see [Video](#video).
-- Shows your Android apps on a shelf. Hide the ones you don't want to see.
-- Keeps games and media in internal storage or on an SD card. Change the folder,
-  and it can move your games and saves along.
-- Can be your home screen, if you choose it in Android's settings.
-- Updates itself when you ask it to: **Network Services > Check for Updates**.
-- RetroAchievements (?), Dreamcast and PSP games in `.chd` included.
-- Game settings: NES and Game Boy palettes, Color Correction, PSP Frame Skip,
-  a DualShock for PlayStation games (?), swapped buttons.
+- plorp can be set as your home launcher, for an experience close to full parity with plorpOS. The guide lists [what is different](docs/guide.md#not-in-plorp).
+- All systems supported by plorpOS, from NES to PSP: save states, resume, game switcher, shaders, fast-forward, rewind.
+- Cores download inside the app: one when you first need it, or all your games need at once. Diatom, plorpOS's emulator frontend, is built-in, **no RetroArch dependency**.
+- PICO-8: both Native (with your Bios files) and fake-08 support **save states** and **shaders**.
+  - You read that right! **Native PICO-8 works with shaders and save states**, plus a keyboard and touch in mouse carts.
+  - Splore carts download right to the shelf with artwork.
+  - Copy `pico8_64` and `pico8.dat` from your own copy (bought from [Lexaloffle](https://www.lexaloffle.com/pico-8.php)) to `plorp/Bios/`. See [Native PICO-8](docs/guide.md#native-pico-8).
+- Muse+: music, audiobooks and podcasts, also over a game.
+  - Plex, Jellyfin, Podcasts, and Audiobookshelf sources are built-in.
+- Video: local videos, or Plex and Jellyfin, with downloads. See [Video](#video).
+- Games on an SD card or in any folder; changing it can move your games and saves.
+- RetroAchievements with offline achievement sets, Dreamcast and PSP games in `.chd` included.
+- Your Android apps are a game shelf and can be accessed with a hotkey. Press it again to go back. Hide the apps you don't want to see.
+- Game settings: NES and Game Boy palettes, Color Correction, PSP Frame Skip, a DualShock for PlayStation games, swapped buttons.
+- In-app OTA updates: Network Services > Check for Updates.
+
+## Install
+
+1. Install the APK from [Releases](https://github.com/thwonp/plorp-android/releases/latest).
+2. Allow files access.
+3. Copy games into `plorp/Roms/`. The [guide](docs/guide.md) has the rest.
 
 ## Video
 
-- Your own files in `Videos/Movies/` and `Videos/TV Shows/`, or a Plex or
-  Jellyfin server (?).
-- Plays from where you left off, with subtitles, audio tracks, chapters and the
-  next episode.
-- Downloads from your server, to watch offline (?).
-- Buttons or touch: tap to pause, swipe sideways for 10 seconds, swipe down to
-  close, swipe in from a side for the menu.
-- Sound and lip sync have not been checked by ear (?).
+- Local videos in `Videos/Movies/` and `Videos/TV Shows/`, or a Plex or Jellyfin server.
+- Resume, subtitles, audio tracks, chapters and autoplay of the next episode.
+- Downloads from your server, to watch offline.
+- Buttons or touch: tap to pause, swipe sideways for 10 seconds, swipe down to close, swipe in from a side for the menu.
 
 [More about Video](docs/guide.md#video).
 
 ## Tested on
-
-All by simulated buttons and touch, with the sound off.
 
 | Device | Android | How much |
 |---|---|---|
 | AYN Odin 2 Portal | 13 | every system, the video player |
 | MagicX One35 | 12 | every system, Video |
 | Anbernic RG Vita | 12 | every system, Video |
-| Anbernic RG Rotate, stock Android | 12 | every system, Video; not the swivel |
-| MagicX Mini Zero 28, stock Android | 10 | partly: one NES game, SD card, moving games and saves |
+| Anbernic RG Rotate, stock Android | 12 | every system, Video, closing and opening the screen |
+| MagicX Mini Zero 28, stock Android | 10 | fully, by hand |
 | Google Pixel 10a | 17 | partly; plorp isn't for phones yet |
 
 ## Controls
@@ -59,15 +56,12 @@ All by simulated buttons and touch, with the sound off.
 | Press | Does |
 |---|---|
 | Start, on the shelves | Menu |
-| Guide, or Android Back | Apps shelf; in a game or a menu, the menu |
+| Guide, or Android Back | Apps shelf, and back again; in a game or a menu, the menu |
 | The same, held | Game switcher |
 | Start, then Select | The same as Guide, held too |
 | Select, or three-finger tap | Muse+ (Select: not during a game) |
 | Pinch in | Game switcher |
 | Pinch out | Closes the game switcher |
-
-On the One35, the RG Vita and the stock RG Rotate, holding Back goes to Android's home
-screen: hold Start then Select instead.
 
 **System Settings > Shortcuts** changes what Start, Guide and Select do.
 
@@ -78,28 +72,40 @@ The [guide](docs/guide.md) has the rest.
 
 ## Known limits
 
-- No on-screen controls, so it isn't for phones yet.
-- On Android 10 an SD card works only if the device lets apps write to it.
-- A FAT32 card holds no file over 4 GB.
-- Native PICO-8: save states can stop working after an update (the cart's own
-  saves stay), one player only, and touch does nothing in Splore.
+- No on-screen controls: not for phones yet.
+- One35 and RG Vita: holding Back goes to Android's home. On the stock RG Rotate, holding Menu does. Use Start then Select, held, as an alternative.
+- Stock RG Rotate: what closing or turning the screen does is left to Android.
+- Native PICO-8: save states can stop working after an update that changes its PICO-8 parts; the cart's own saves stay.
+- Native PICO-8: one player only. Touch does nothing in Splore (other than the keyboard).
+- fake-08: touch does nothing in carts.
+- On Android 10, an SD card works only if the device lets apps write to it. A FAT32 card holds no file over 4 GB.
 - It doesn't launch games in other emulator apps.
-- Start reaches a game 0.15 seconds late, so that Start then Select can open
-  the menu without the game noticing.
+- Start reaches a game 0.15 seconds late, so that Start then Select can open the menu without the game noticing.
 - Neo Geo repeats a frame about once a second.
-- PSP needs PPSSPP's own files. plorp downloads them with the core; without
-  them a game may not start.
-- The first start of an N64 game waits a few seconds, and it can stutter for
-  the first minutes.
-- Dreamcast games may not start on devices with 16 KB memory pages (?).
+- N64: the first start of a game waits a few seconds, and it can stutter for the first minutes.
+- Dreamcast: losing power within seconds of saving can damage the save.
+- Dreamcast may not start on 16 KB page devices (unconfirmed).
+- PSP needs PPSSPP's files, downloaded with its core. Without them a game may not start.
 - RG Vita: a very short sound drop in some game sessions.
-- 10-bit HEVC video is decoded in software on slower devices (One35, RG Vita).
-  1080p is close to their limit.
-- Stock RG Rotate: what closing or turning the screen does is left to Android and
-  its own settings.
-- Downloads, video ones too, go on behind other apps only while Android lets
-  plorp run. The rest comes when you open plorp again.
-- If Android closes the music player in the background, press play again (?).
+- 10-bit HEVC is decoded in software on slower devices (One35, RG Vita); 1080p is close to their limit.
+- Downloads go on behind other apps only while Android lets plorp run. The rest comes when you open plorp again.
+- If Android closes the music player in the background, press play again (unconfirmed).
+
+## Credits
+
+plorp is plorpOS, so it stands on a lot of other people's work too. Some standouts:
+
+- **[Eric Reinsmidt's](https://github.com/ericreinsmidt)** [TortOS](https://tortos.games/) and [diatom](https://github.com/ericreinsmidt/diatom) are the cornerstones plorpOS forked from.
+- **[NextUI](https://github.com/LoveRetro/NextUI)** provided CHD reading, multiple shaders, and fast-forward/rewind/hotkeys design.
+- **[UnmatchedBracket](https://github.com/UnmatchedBracket)** and **[Macs75](https://github.com/Macs75)**, whose [pico8-android](https://github.com/Macs75/pico8-android) ran PICO-8 on Android first. plorp uses none of its code.
+- **[jtothebell](https://github.com/jtothebell)** for [fake-08](https://github.com/jtothebell/fake-08).
+- **[Magnominus](https://github.com/MagnominusGit)** and [Arqulation](https://github.com/Arqulation) for arqGBA, arqSNES and arqN64.
+- **[beebono](https://github.com/beebono)** for [DSperate](https://github.com/beebono/DSperate).
+- **[pvaibhav](https://github.com/pvaibhav)** for the NES palettes and color correction.
+- **[Plex](https://www.plex.tv)**, **[Jellyfin](https://jellyfin.org)** and **[Audiobookshelf](https://www.audiobookshelf.org)**, the media servers Muse+ and Video stream from.
+- All the contributors for [libretro](https://github.com/libretro), [mpv](https://mpv.io), [RetroAchievements](https://retroachievements.org), [ScreenScraper](https://www.screenscraper.fr), and other projects used here.
+
+The [core licenses](cores/LICENSES.md) name every core.
 
 ## License
 

@@ -210,7 +210,7 @@ Menu held, a three-finger tap or a pinch opens the switcher or Muse+ over the
 paused video.
 
 The video pauses when you leave plorp, when another app takes the sound, and
-when headphones are pulled (?). It stays paused.
+when headphones are pulled. It stays paused.
 
 ### Plex and Jellyfin
 
