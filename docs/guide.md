@@ -14,8 +14,9 @@ This page has what is different.
    menu).
 3. Choose the plorp folder: internal storage, or an SD card.
 4. plorp then offers to become the home screen. Later it is under
-   **System Settings > Use as Home Screen**.
-5. Copy your games in. Start one; plorp offers to download its core (?).
+   **System Settings > Use as Home Screen**. Some devices allow files access
+   by themselves; then plorp skips 2 to 4 and uses internal storage.
+5. Copy your games in. Start one; plorp offers to download its core.
 
 ## Where files go
 
@@ -47,7 +48,7 @@ makes the folders in it.
 
 - Games you copy while plorp is open: **Start** on the shelf > **Rescan
   Folder**, or restart plorp.
-- **Network Services > Over The Hare** (?) takes games, music and books from a
+- **Network Services > Over The Hare** takes games, music and books from a
   browser. Not videos.
 
 ## Cores
@@ -229,4 +230,4 @@ when headphones are pulled (?). It stays paused.
 | Stretch on some screens | every system starts at Aspect |
 
 plorp adds, in **System Settings**: **Android Settings**, **Use as Home
-Screen** (?) and **Hidden Apps**.
+Screen** and **Hidden Apps**.

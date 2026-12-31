@@ -11,7 +11,7 @@ player and a video player in one APK, for handhelds with built-in controls.
 
 - Plays your games from NES to PSP, with save states, resume, the game
   switcher, shaders, fast-forward and rewind.
-- Downloads emulator cores inside the app: one when you first need it (?), or
+- Downloads emulator cores inside the app: one when you first need it, or
   all your games need at once.
 - Runs PICO-8 carts with fake-08, or with the real PICO-8 and Splore if you copy
   in the files of your own copy, bought from
@@ -22,7 +22,7 @@ player and a video player in one APK, for handhelds with built-in controls.
 - Shows your Android apps on a shelf. Hide the ones you don't want to see.
 - Keeps games and media in internal storage or on an SD card. Change the folder,
   and it can move your games and saves along.
-- Can be your home screen (?), if you choose it in Android's settings.
+- Can be your home screen, if you choose it in Android's settings.
 - RetroAchievements (?), Dreamcast and PSP games in `.chd` included.
 - Game settings: NES and Game Boy palettes, Color Correction, PSP Frame Skip,
   a DualShock for PlayStation games (?), swapped buttons.
@@ -86,7 +86,7 @@ The [guide](docs/guide.md) has the rest.
 - Start reaches a game 0.15 seconds late, so that Start then Select can open
   the menu without the game noticing.
 - Neo Geo repeats a frame about once a second.
-- PSP needs PPSSPP's own files. plorp downloads them with the core (?); without
+- PSP needs PPSSPP's own files. plorp downloads them with the core; without
   them a game may not start.
 - The first start of an N64 game waits a few seconds, and it can stutter for
   the first minutes.
