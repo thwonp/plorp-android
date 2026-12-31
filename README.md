@@ -7,6 +7,19 @@ Android 10 or later, 64-bit ARM. Free, not for sale.
 
 **This is an alpha.** It has been tested pretty thoroughly on the devices I had access to. Any feedback is welcome.
 
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/shelf.png" width="270" alt="The main shelf, PICO-8 in focus"><br><sub>All your systems on one shelf</sub></td>
+    <td align="center"><img src="docs/images/pico8-menu.png" width="270" alt="The menu over a native PICO-8 cart: Save, Load, Shader set to CRT Geom Mini, Splore"><br><sub>Native PICO-8: save states, shaders</sub></td>
+    <td align="center"><img src="docs/images/video.png" width="270" alt="A TV show in Video, its three seasons and poster"><br><sub>Video: local, Plex and Jellyfin</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/switcher.png" width="270" alt="The game switcher, Ocarina of Time in the middle"><br><sub>Game switcher</sub></td>
+    <td align="center"><img src="docs/images/coverflow.png" width="270" alt="Muse+ Coverflow, album covers in a row"><br><sub>Muse+: music, audiobooks and podcasts</sub></td>
+    <td align="center"><img src="docs/images/apps.png" width="270" alt="The Apps shelf: Chrome, Files, Gallery, Play Store, Settings"><br><sub>Your Android apps on a shelf</sub></td>
+  </tr>
+</table>
+
 ## What it does
 
 - plorp can be set as your home launcher, for an experience close to full parity with plorpOS. The guide lists [what is different](docs/guide.md#not-in-plorp).
