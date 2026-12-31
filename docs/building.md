@@ -41,7 +41,7 @@ Cores are built apart from the APK, in the host tree `cores`:
 - PICO-8 itself never goes into an APK: the build stops if one holds its files or a cart.
 - **A release with native PICO-8 must carry glibc's source**, which the LGPL asks for: attach
   all four files of `build/glibc-source/` to the release, beside the APK, in one
-  `glibc-source-not-needed-to-install.zip`. `tools/build-apk.sh release`
+  `glibc-source.zip`. `tools/build-apk.sh release`
   gets them (18 MB, once), checks them, and makes no APK without them. They are the
   `.dsc` and its two archives from <https://snapshot.debian.org/package/glibc/2.31-13%2Bdeb11u11/>,
   and `patch-glibc.py`.

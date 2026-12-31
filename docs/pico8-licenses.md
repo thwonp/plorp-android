@@ -30,7 +30,7 @@ Debian's, only renamed.
 
 - glibc: Debian's source package, `glibc_2.31-13+deb11u11.dsc` with the two archives it
   names. It is in plorp's release beside the APK, with `patch-glibc.py`, in
-  `glibc-source-not-needed-to-install.zip`. Also
+  `glibc-source.zip`. Also
   at [snapshot.debian.org](https://snapshot.debian.org/package/glibc/2.31-13%2Bdeb11u11/).
 - SDL2: the [2.32.10 release](https://github.com/libsdl-org/SDL/releases/tag/release-2.32.10),
   unchanged. `tools/build-deps.sh` has the options.
