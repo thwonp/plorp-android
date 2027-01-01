@@ -1,0 +1,7 @@
+# Shown once, on the first start after an update (plorpOS's src/relnotes.c). One note per line, short.
+# Rewrite for every release; the text itself is what a device remembers.
+Fixed: left stick pressing D-pad in N64, Dreamcast, PSP.
+Fixed: scraping stopped when the screen turned off.
+Fixed: Download logs in Over The Hare.
+New: D-pad as Stick hotkey on devices with sticks.
+See the GitHub release notes for the rest.

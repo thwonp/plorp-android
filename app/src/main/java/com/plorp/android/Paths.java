@@ -1,5 +1,7 @@
 package com.plorp.android;
 
+import android.os.Build;
+
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -10,7 +12,8 @@ final class Paths {
     static final String FILES = "/data/data/com.plorp.android/files";
     static final String RES = FILES + "/res";
     static final String USERDATA = FILES + "/userdata/android";
-    static final String BUILD = "build: " + BuildConfig.VERSION_NAME + " " + BuildConfig.BUILD_TYPE + ", " + BuildConfig.REVS;
+    static final String BUILD = "build: " + BuildConfig.VERSION_NAME + " " + BuildConfig.BUILD_TYPE + ", " + BuildConfig.REVS
+            + ", " + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE;
     /** The plorp folder: Roms, Saves and the rest. The player's choice, kept in CHOICE; a change restarts us. */
     static final String CARD;
     static final File CHOICE = new File(FILES, "folder");

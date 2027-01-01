@@ -3,6 +3,7 @@ package com.plorp.android;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.hardware.input.InputManager;
 import android.media.AudioManager;
@@ -69,6 +70,8 @@ public class MainActivity extends SDLActivity {
         video = new VideoLink(this);
         super.onCreate(b);
         if (mBrokenLibraries) return;
+        // A bug report comes after plorp was started again: keep the log before.
+        new File(Paths.USERDATA + "/logs/launcher.log").renameTo(new File(Paths.USERDATA + "/logs/launcher.log.1"));
         Bridge.nativeLogTo(Paths.USERDATA + "/logs/launcher.log", Paths.BUILD);
         Log.i(TAG, Paths.BUILD);
         Bridge.nativeInputOpen(Paths.FILES + "/run/input.shm", false);
@@ -101,8 +104,10 @@ public class MainActivity extends SDLActivity {
             for (int i = 0; i < e.length; i += 2) Os.setenv(e[i], e[i + 1], true);
             // Lets the launcher take its core downloads from a test server.
             if ((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0) Os.setenv("PD_DEBUGGABLE", "1", true);
+            PackageInfo p = getPackageManager().getPackageInfo(getPackageName(), 0);
+            if (p.lastUpdateTime != p.firstInstallTime) Os.setenv("PD_UPDATED", "1", true);
         }
-        catch (android.system.ErrnoException x) { throw new IllegalStateException(x); }
+        catch (android.system.ErrnoException | PackageManager.NameNotFoundException x) { throw new IllegalStateException(x); }
     }
 
     // ---- before the launcher starts ----

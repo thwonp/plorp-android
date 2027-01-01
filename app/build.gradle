@@ -9,7 +9,7 @@ def ks = findProperty('keystore') ? file(findProperty('keystore')) : null   // P
 def ksPass = ks ? new File(ks.path.replaceFirst(/\.p12$/, '.password')).text.trim() : null
 def P = "$projectDir/../external/plorpOS"
 def gen = layout.buildDirectory.dir('pd').get().asFile
-def appVersion = '0.1.0'
+def appVersion = '0.1.1'
 // Android and the in-app update only take a higher number: 0.1.0 is 100, 1.2.3 is 10203.
 def appCode = appVersion.split('\\.')*.toInteger().with { v ->
     if (v.size() != 3 || v[1] > 99 || v[2] > 99) throw new GradleException("appVersion $appVersion: three numbers, the last two below 100")
@@ -117,7 +117,8 @@ tasks.register('pdRes', Sync) {
     from(tasks.named('pdSystems'))
     from("$deps") { include 'cacert.pem' }
     from("$P/res/fonts") { include '*.ttf' }
-    from("$P/res") { include 'singles.png', 'RELEASE-NOTES.txt' }
+    from("$P/res") { include 'singles.png' }
+    from(projectDir) { include 'RELEASE-NOTES.txt' }
     from(P) { include 'LICENSE*', 'NOTICE', 'LICENSES/**', 'THIRD-PARTY-LICENSES.md' }
     from("$P/res/cards") { exclude 'src/**'; into 'cards' }
     from("$P/res/shaders") { into 'shaders' }
