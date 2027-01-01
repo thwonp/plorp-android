@@ -26,7 +26,7 @@ when you select it.
 2. plorp checks the file, then **Install** opens Android's installer.
 3. The first time, Android asks to allow plorp to install apps. Allow it; if the installer
    is not there yet, go back.
-4. Google's Play Protect may offer to scan plorp first. That is up to you.
+4. If Google Play Protect asks to scan plorp, tap **More details > Install without scanning**.
 5. Tap **Open** at the end. If plorp is your home screen, pressing Home works too.
 
 Settings, saves, cores and the home screen stay. You can also install a newer APK over

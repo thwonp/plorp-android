@@ -41,6 +41,7 @@ Android 10 or later, 64-bit ARM. Free, not for sale.
 ## Install
 
 1. Install the APK from [Releases](https://github.com/thwonp/plorp-android/releases/latest).
+   If Google Play Protect asks to scan plorp, tap **More details > Install without scanning**.
 2. Allow files access.
 3. Copy games into `plorp/Roms/`. The [guide](docs/guide.md) has the rest.
 
