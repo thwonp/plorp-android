@@ -11,6 +11,7 @@ import java.nio.file.Files;
 final class Paths {
     static final String FILES = "/data/data/com.plorp.android/files";
     static final String RES = FILES + "/res";
+    static final String CORES = FILES + "/cores"; // tortos.elf downloads them here
     static final String USERDATA = FILES + "/userdata/android";
     static final String BUILD = "build: " + BuildConfig.VERSION_NAME + " " + BuildConfig.BUILD_TYPE + ", " + BuildConfig.REVS
             + ", " + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE;

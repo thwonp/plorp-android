@@ -97,7 +97,7 @@ public class MainActivity extends SDLActivity {
         for (String d : new String[] {f + "/run", f + "/cores", f + "/apps", user + "/logs", f + "/userdata/shared"}) new File(d).mkdirs();
         String[] e = {
             "PD_FILES", f, "PD_CURL", getApplicationInfo().nativeLibraryDir + "/libcurlbin.so", "PD_CACERT", res + "/cacert.pem",
-            "TORTOS_ROOT", res, "TORTOS_CORES", f + "/cores", "TORTOS_CARD", card, "TORTOS_ROMS", card + "/Roms",
+            "TORTOS_ROOT", res, "TORTOS_CORES", Paths.CORES, "TORTOS_CARD", card, "TORTOS_ROMS", card + "/Roms",
             "TORTOS_USERDATA", user, "TORTOS_SHARED", f + "/userdata/shared", "TORTOS_WEB", res + "/res/web",
             "TORTOS_FONT", res + "/menu.ttf", "HOME", user, "TMPDIR", f + "/run"};
         try {
@@ -119,7 +119,7 @@ public class MainActivity extends SDLActivity {
     }
 
     /** assets/res to PD_FILES/res after each install. Overwrites, never deletes:
-     *  the player's own equalizer files live there too. */
+     *  the player's own equalizer files live there too. The N64 core reads arqn64-shaders beside itself. */
     private void unpack() throws IOException {
         File stamp = new File(Paths.RES, ".stamp");
         String want;
@@ -131,7 +131,7 @@ public class MainActivity extends SDLActivity {
         byte[] buf = new byte[1 << 16];
         try (BufferedReader r = new BufferedReader(new InputStreamReader(getAssets().open("res.index"), StandardCharsets.UTF_8))) {
             for (String p; (p = r.readLine()) != null; n++) {
-                File out = new File(Paths.RES, p), part = new File(out.getPath() + ".part");
+                File out = new File(p.startsWith("arqn64-shaders/") ? Paths.CORES : Paths.RES, p), part = new File(out.getPath() + ".part");
                 out.getParentFile().mkdirs();
                 try (InputStream i = getAssets().open("res/" + p); OutputStream o = new FileOutputStream(part)) {
                     for (int k; (k = i.read(buf)) > 0; ) o.write(buf, 0, k);

@@ -129,6 +129,7 @@ tasks.register('pdRes', Sync) {
     from("$P/res/fonts") { include 'menu.ttf'; into 'res/web' }
     from("$projectDir/../cores") { include 'manifest.tsv', 'LICENSES.md'; rename 'LICENSES.md', 'CORES-LICENSES.md' }
     from("$projectDir/../cores/licenses") { into 'LICENSES' }
+    from("$projectDir/../cores/arqn64-shaders") { include '*.pack'; into 'arqn64-shaders' } // plorpOS's mk/n64-packs/README.md
     from("$projectDir/../docs") { include 'video-licenses.md'; rename { 'VIDEO-LICENSES.md' } }
     from("$deps/licenses") { into 'LICENSES' }
     if (p8) {
