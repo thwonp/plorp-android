@@ -18,7 +18,7 @@ Full texts: `GPL-2.0.txt`, `GPL-3.0.txt`, `MPL-2.0.txt` and `picodrive.txt` are 
 | mednafen_pce_fast | TurboGrafx-16 | GPL-2.0-or-later | https://github.com/libretro/beetle-pce-fast-libretro | |
 | mednafen_ngp | Neo Geo Pocket, Color | GPL-2.0 | https://github.com/libretro/beetle-ngp-libretro | |
 | pcsx_rearmed | PlayStation | GPL-2.0 | https://github.com/libretro/pcsx_rearmed | |
-| fake08 | PICO-8 | MIT; parts under their own terms, see `LICENSE-fake08.md` | https://github.com/jtothebell/fake-08 | plorpOS: fake08-load, -states, -bound-lua, -stderr, -cartdata |
+| fake08 | PICO-8 | MIT; parts under their own terms, see `LICENSE-fake08.md` | https://github.com/jtothebell/fake-08 | plorpOS: fake08-load, -states, -bound-lua, -stderr, -cartdata, -cheats, -env, -fast-states, -sin |
 | fbneo | Arcade, Neo Geo | FBNeo and MAME licenses, **non-commercial**, full text must go with it: `LICENSE-FBNeo.txt` | https://github.com/libretro/FBNeo | plorpOS: fbneo-rotate, fbneo-unloaded-port |
 | dsperate (DSperate 4.6.0) | Nintendo DS | GPL-3.0 | https://github.com/thwonp/dsperate-lr, https://github.com/beebono/DSperate | `cores/patches/dsperate-clang.patch` |
 | arq_n64 (arqN64 1.11) | Nintendo 64 | GPL-2.0-or-later; `LICENSE-arqn64.txt` | https://github.com/Arqulation/arqN64 | plorpOS: arqn64-powervr-draw-frag, arqulators-gl-powervr-first-link, arqn64-cache-userdata, arqn64-fill-halves, arqn64-boot-blank, arqulators-gl-mali-g52-samplers; ours: arqn64-powervr-android, arqulators-gl-powervr-read |
