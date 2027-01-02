@@ -1,5 +1,5 @@
 # plorp cores, written by cores/manifest.sh. Tab-separated. url is relative to base.
-base	https://github.com/thwonp/plorp-android/releases/download/cores-5/
+base	https://github.com/thwonp/plorp-android/releases/download/cores-6/
 #id	file	version	url	size	sha256	license	source	commit
 fceumm	fceumm_libretro.so	236ccdf	fceumm_libretro.so	4491040	4f2c25ec0774db3cf54f6c73d69d3c53cea420ce763a9489f7072f30a0c72940	GPL-2.0-or-later	https://github.com/libretro/libretro-fceumm	236ccdfc911e84c60fea6b9d0699c2d440a8de14
 picodrive	picodrive_libretro.so	2.05-1890c29	picodrive_libretro.so	1948136	4f7ed4f3ece34bcee4811b24ba1fee6de2309ba4959ac96945a67442ae31e488	PicoDrive non-commercial	https://github.com/libretro/picodrive	1890c2932234c9d30f4cd3851d02228baae8f09e
@@ -13,7 +13,7 @@ fbneo	fbneo_libretro.so	a4012b1	fbneo_libretro.so	74730432	3189af2a5e113a2c9e32e
 dsperate	dsperate_libretro.so	4.6.0-lr.1-ea90ece	dsperate_libretro.so	5768952	5354a836f67ef921c2adb3efdfb54125fea6a406dbb0ec74634b8b03d10673a3	GPL-3.0	https://github.com/thwonp/dsperate-lr	ea90ece6ad5e1678ccd57b88c1a3338084c03d5c
 arq_atr	arq_atr_libretro.so	1.6	arq_atr_libretro.so	630768	15f79d800029c0aede269a1d0941b2cc2b20278564c53aee2a2fd432459026ac	GPL-2.0-or-later	https://github.com/Arqulation/arqATR	bc4bdd44b6f04f1e4641f825d354ad6c6fd67211
 arq_n64	arq_n64_libretro.so	1.14	arq_n64_libretro.so	4720176	f8b2401402a1b2eb655088c2157ce20299d942c6e5b920f78f61816aedf410fc	GPL-2.0-or-later	https://github.com/Arqulation/arqN64	e6529f07dc62dd588e56c6be047f4dee5ac95e34
-flycastrophe	flycastrophe_libretro.so	0.4.0-9ad3d78	flycastrophe_libretro.so	14899976	32dc67e11c5e99956f60a4592c121b4f820f559b7e6aa70af9535ed8c8d215a2	GPL-2.0	https://github.com/Helaas/Flycastrophe	9ad3d78639d608779a94e90aae7d337e375525c1
+flycastrophe	flycastrophe_libretro.so	0.4.0-9ad3d78	flycastrophe_libretro.so	14900744	d7b325ca87c267489d54ad4dbf2b9c0403681db819cdf19419af53290a9cbaa0	GPL-2.0	https://github.com/Helaas/Flycastrophe	9ad3d78639d608779a94e90aae7d337e375525c1
 yabanjin	yabanjin_libretro.so	0.7.0	yabanjin_libretro.so	2174536	186abfce6ef4362dcf451666c97d4ba31c65d154c8d73d8c7fb9de8d912512ad	GPL-2.0-or-later	https://github.com/PitiBatou/yabanjin	29de5c8ba1a323a6d8992e70cf6a2d7b9ee06ec2
 ppsspp	ppsspp_libretro.so	2.0.2	ppsspp_libretro.so	17538712	86f1fc460f4661a8ef1fd1e4097906e4fd0c524ba702b478ff38755d68f29df1	GPL-2.0-or-later	https://github.com/hrydgard/ppsspp	facf1f401c5fe1cf56c66463352c80ec1f2f7419
 ppsspp-assets	ppsspp-assets.zip	2.0.2	ppsspp-assets.zip	10185200	67eeca7cafdec8b245cee0926e62d479e40af0fabfde70f9253f9b1e2490e941	GPL-2.0-or-later	https://github.com/hrydgard/ppsspp	facf1f401c5fe1cf56c66463352c80ec1f2f7419
