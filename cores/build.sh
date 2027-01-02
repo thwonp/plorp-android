@@ -58,6 +58,8 @@ ninja_() { cmake --build "$1" --target "$2" -j"$JOBS"; }
 ap() { git apply "$@"; }
 
 r_armgba()   { cm . out; ninja_ out arq_gba_libretro; SO=out/arq_gba_libretro_android.so; }
+r_arq_atr()  { for p in zip-name 7800-ram tv-type damaged-files; do ap "$P/arqatr-$p.patch"; done # as mk/build-arqatr-core.sh
+	cm . out -DARQULATORS_STATIC_ZLIB=ON; ninja_ out arq_atr_libretro; SO=$(find out -name 'arq_atr_libretro*.so' | head -1); }
 r_arq_snes() { cm . out; ninja_ out arq_snes_libretro; SO=out/arq_snes_libretro.so; }
 r_arq_n64() { # plorpOS's six patches, in the order of mk/build-arqn64-core.sh, then ours
 	ap "$P"/arqn64-powervr-draw-frag.patch; (cd arqulators; ap "$P"/arqulators-gl-powervr-first-link.patch)

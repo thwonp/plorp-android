@@ -14,6 +14,7 @@ Full texts: `GPL-2.0.txt`, `GPL-3.0.txt`, `MPL-2.0.txt` and `picodrive.txt` are 
 | fceumm | NES | GPL-2.0-or-later | https://github.com/libretro/libretro-fceumm | |
 | armgba (arqGBA 2.4) | Game Boy, Game Boy Color, Game Boy Advance | GPL-2.0-or-later, some files MPL-2.0 | https://github.com/Arqulation/arqGBA | |
 | arq_snes (arqSNES 1.2) | SNES | GPL-2.0-or-later | https://github.com/Arqulation/arqSNES | |
+| arq_atr (arqATR 1.3) | Atari 2600, Atari 7800 | GPL-2.0-or-later; `LICENSE-arqatr.txt` | https://github.com/Arqulation/arqATR | plorpOS: arqatr-zip-name, arqatr-7800-ram, arqatr-tv-type, arqatr-damaged-files |
 | picodrive | Genesis, 32X, Sega CD, Master System, Game Gear | PicoDrive license, **non-commercial**: `picodrive.txt` | https://github.com/libretro/picodrive | |
 | mednafen_pce_fast | TurboGrafx-16 | GPL-2.0-or-later | https://github.com/libretro/beetle-pce-fast-libretro | |
 | mednafen_ngp | Neo Geo Pocket, Color | GPL-2.0 | https://github.com/libretro/beetle-ngp-libretro | |
