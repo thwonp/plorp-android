@@ -180,6 +180,8 @@ bool vp_sink_read(vp_sink *out, char *raw, size_t n)
 bool vp_sink_parse(const char *line, vp_sink *out) { (void)line; (void)out; return false; }
 void vp_sink_now(const char *raw) { (void)raw; }
 void vp_sink_forget(void) { }
+/* The bar of a level key the launcher took: Android has its own. */
+bool vp_level_read(vp_level *out) { (void)out; return false; }
 
 JNIEXPORT void JNICALL J(nativeFocusLost)(JNIEnv *e, jclass c)
 {

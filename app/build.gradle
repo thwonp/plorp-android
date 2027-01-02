@@ -121,6 +121,7 @@ tasks.register('pdRes', Sync) {
     from(projectDir) { include 'RELEASE-NOTES.txt' }
     from(P) { include 'LICENSE*', 'NOTICE', 'LICENSES/**', 'THIRD-PARTY-LICENSES.md' }
     from("$P/res/cards") { exclude 'src/**'; into 'cards' }
+    from("$P/res/bezels") { include 'CREDITS.md', '*/*.bez'; into 'bezels' }
     from("$P/res/shaders") { into 'shaders' }
     from("$P/res/eq") { include '*.txt'; into 'EQ' }
     from("$P/res") { include 'fbneo-titles.tsv'; into 'res' }
