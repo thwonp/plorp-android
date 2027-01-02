@@ -58,6 +58,8 @@ ninja_() { cmake --build "$1" --target "$2" -j"$JOBS"; }
 ap() { git apply "$@"; }
 
 r_armgba()   { cm . out; ninja_ out arq_gba_libretro; SO=out/arq_gba_libretro_android.so; }
+r_arq_atr()  { for p in zip-name 7800-ram tv-type damaged-files; do ap "$P/arqatr-$p.patch"; done # as mk/build-arqatr-core.sh
+	cm . out -DARQULATORS_STATIC_ZLIB=ON; ninja_ out arq_atr_libretro; SO=$(find out -name 'arq_atr_libretro*.so' | head -1); }
 r_arq_snes() { cm . out; ninja_ out arq_snes_libretro; SO=out/arq_snes_libretro.so; }
 r_arq_n64() { # plorpOS's six patches, in the order of mk/build-arqn64-core.sh, then ours
 	ap "$P"/arqn64-powervr-draw-frag.patch; (cd arqulators; ap "$P"/arqulators-gl-powervr-first-link.patch)
@@ -66,8 +68,8 @@ r_arq_n64() { # plorpOS's six patches, in the order of mk/build-arqn64-core.sh, 
 	ap "$H/patches/arqn64-powervr-android.patch"; (cd arqulators; ap "$H/patches/arqulators-gl-powervr-read.patch")
 	cm . out -DARQULATORS_STATIC_ZLIB=ON; ninja_ out arq_n64_libretro; SO=out/arq_n64_libretro.so
 }
-r_fake08() { ap "$P"/fake08-{load,states,bound-lua,stderr,cartdata}.patch; cd platform/libretro; mk platform=unix; cd ../..; SO=platform/libretro/fake08_libretro.so; }
-r_fbneo()  { ap "$P"/fbneo-{rotate,unloaded-port}.patch; cd src/burner/libretro; mk platform=unix; cd ../../..; SO=src/burner/libretro/fbneo_libretro.so; }
+r_fake08() { ap "$P"/fake08-{load,states,bound-lua,stderr,cartdata,cheats,env,fast-states,sin}.patch; cd platform/libretro; mk platform=unix; cd ../..; SO=platform/libretro/fake08_libretro.so; }
+r_fbneo()  { ap "$P"/fbneo-{rotate,unloaded-port,cheats}.patch; cd src/burner/libretro; mk platform=unix; cd ../../..; SO=src/burner/libretro/fbneo_libretro.so; }
 r_dsperate() {
 	for p in patches/*.patch; do (cd DSperate; ap "../$p"); done; (cd DSperate; ap --unidiff-zero "$H/patches/dsperate-clang.patch")
 	cm DSperate out/dsperate -DCMAKE_PROJECT_INCLUDE="$PWD/cmake/dsperate-pic.cmake" -DDSPERATE_PGO=off -DDSPERATE_TESTS=OFF \
@@ -89,7 +91,7 @@ r_flycastrophe() {
 	ninja_ out flycast_libretro; SO=out/flycastrophe_libretro.so
 }
 r_ppsspp() {
-	ap "$P"/ppsspp-{context-destroy,paths,no-empty-dirs,memory-when-booted}.patch; ap --unidiff-zero "$H/patches/ppsspp-no-jni.patch"
+	ap "$P"/ppsspp-{context-destroy,paths,no-empty-dirs,memory-when-booted,scale-below-native,limit-30fps}.patch; ap --unidiff-zero "$H/patches/ppsspp-no-jni.patch"
 	mkdir -p out; printf 'const char *PPSSPP_GIT_VERSION = "v%s";\n#define PPSSPP_GIT_VERSION_NO_UPDATE 1\n' "$V" > out/git-version.cpp
 	CF="-mcpu=cortex-a53"; cm . out -DLIBRETRO=ON -DUSING_GLES2=ON -DUSING_EGL=OFF -DVULKAN=OFF -DUSE_DISCORD=OFF -DUSE_MINIUPNPC=OFF
 	ninja_ out ppsspp_libretro; SO=$(find out -name ppsspp_libretro_android.so | head -1)
