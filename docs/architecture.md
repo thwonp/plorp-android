@@ -131,3 +131,6 @@ C calls `native/include/pd_bridge.h`; it forwards to static methods on
 `cores/manifest.tsv` pins each core: id, file, version, url, size, sha256,
 license, source url and commit. The app downloads to a temp file, checks size
 and SHA-256, marks it read-only, then renames it into `PD_FILES/cores`.
+
+The APK carries `cores/arqn64-shaders/`, ready-made N64 shaders for PowerVR GE8300, and unpacks them to
+`PD_FILES/cores/arqn64-shaders`. They fit one core version: `mk/n64-packs/README.md` in plorpOS.
