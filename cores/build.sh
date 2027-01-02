@@ -89,7 +89,7 @@ r_flycastrophe() {
 	ninja_ out flycast_libretro; SO=out/flycastrophe_libretro.so
 }
 r_ppsspp() {
-	ap "$P"/ppsspp-{context-destroy,paths,no-empty-dirs,memory-when-booted}.patch; ap --unidiff-zero "$H/patches/ppsspp-no-jni.patch"
+	ap "$P"/ppsspp-{context-destroy,paths,no-empty-dirs,memory-when-booted,scale-below-native,limit-30fps}.patch; ap --unidiff-zero "$H/patches/ppsspp-no-jni.patch"
 	mkdir -p out; printf 'const char *PPSSPP_GIT_VERSION = "v%s";\n#define PPSSPP_GIT_VERSION_NO_UPDATE 1\n' "$V" > out/git-version.cpp
 	CF="-mcpu=cortex-a53"; cm . out -DLIBRETRO=ON -DUSING_GLES2=ON -DUSING_EGL=OFF -DVULKAN=OFF -DUSE_DISCORD=OFF -DUSE_MINIUPNPC=OFF
 	ninja_ out ppsspp_libretro; SO=$(find out -name ppsspp_libretro_android.so | head -1)
