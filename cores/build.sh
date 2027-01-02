@@ -59,9 +59,9 @@ ap() { git apply "$@"; }
 
 r_armgba()   { cm . out; ninja_ out arq_gba_libretro; SO=out/arq_gba_libretro_android.so; }
 r_arq_snes() { cm . out; ninja_ out arq_snes_libretro; SO=out/arq_snes_libretro.so; }
-r_arq_n64() { # plorpOS's seven patches, in the order of mk/build-arqn64-core.sh, then ours
+r_arq_n64() { # plorpOS's eight patches, in the order of mk/build-arqn64-core.sh, then ours
 	ap "$P"/arqn64-powervr-draw-frag.patch; (cd arqulators; ap "$P"/arqulators-gl-powervr-first-link.patch)
-	ap "$P"/arqn64-{cache-userdata,fill-halves,boot-blank}.patch
+	ap "$P"/arqn64-{cache-userdata,fill-halves,boot-blank,powervr-k4-k5}.patch
 	ap "$H/patches/arqn64-powervr-android.patch"; (cd arqulators; ap "$H/patches/arqulators-gl-powervr-read.patch")
 	(cd arqulators; ap "$P"/arqulators-gl-host-programs.patch); ap "$P"/arqn64-shader-packs.patch
 	[ "${PACKS:-}" != 1 ] || ap "$root"/external/plorpOS/mk/n64-packs/making-build.patch # makes the packs, never shipped
